@@ -6,11 +6,11 @@
 <title>Huss Huss Huss</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07040f;--ink:#eef3ff;--cy:#22f3ff;--mg:#ff2bd6;--yl:#ffe14a;--or:#ff7a1a;--mut:#8f8bb0;--glass:rgba(20,14,40,.45)}
+:root{--bg:#05070c;--ink:#eef3ff;--cy:#22f3ff;--mg:#ff7a00;--yl:#ffe14a;--or:#ff7a1a;--mut:#8a97ad;--glass:rgba(12,18,30,.45)}
 *{box-sizing:border-box}
 html,body{overscroll-behavior:none}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 12px 28px;overflow-x:hidden}
-@media (pointer:fine){body.hole,body.hole *{cursor:none!important}}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;padding:10px 12px;gap:10px}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -19,13 +19,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch"
 <canvas id="bg"></canvas>
 
 <style>
-header{text-align:center;margin:6px 0 12px;position:relative;z-index:1}
-h1{font:400 clamp(34px,8.5vw,78px)/1 Bungee,Impact,sans-serif;margin:0;letter-spacing:2px;color:#fff;
+header{text-align:center;margin:0;position:relative;z-index:1;flex:none}
+h1{font:400 clamp(28px,min(8.5vw,7.5vh),70px)/1 Bungee,Impact,sans-serif;margin:0;letter-spacing:2px;color:#fff;
   text-shadow:0 0 6px #fff,0 0 18px var(--mg),0 0 42px var(--mg),0 0 80px var(--mg);animation:flicker 6s infinite}
 h1 .w2{color:#fff;text-shadow:0 0 6px #fff,0 0 18px var(--cy),0 0 42px var(--cy),0 0 80px var(--cy)}
 h1 span.l{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s,filter .35s;will-change:transform}
 @keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}
-.tag{margin:10px 0 0;color:var(--mut);font-size:clamp(14px,3.4vw,17px);letter-spacing:.5px;min-height:1.5em}
+.tag{margin:6px 0 0;color:var(--mut);font-size:clamp(14px,3.4vw,17px);letter-spacing:.5px;min-height:1.5em}
 .tag b{color:var(--yl);font-weight:600}
 .tag .caret{display:inline-block;width:9px;height:1em;background:var(--cy);vertical-align:-2px;margin-left:3px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -36,10 +36,11 @@ h1 span.l{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1
 </header>
 
 <style>
-.stage{position:relative;width:min(100%,780px);aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:#000;
-  border:1.5px solid rgba(34,243,255,.55);box-shadow:0 0 0 1px rgba(255,43,214,.25),0 0 30px rgba(34,243,255,.25),0 0 90px rgba(255,43,214,.18);transition:box-shadow .12s,border-color .12s;z-index:1}
-@media (max-aspect-ratio:1/1){.stage{aspect-ratio:3/4}}
-.stage.hit{border-color:var(--mg);box-shadow:0 0 0 2px var(--mg),0 0 50px var(--mg),0 0 120px rgba(255,43,214,.5)}
+.wrap{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}
+.stage{position:relative;width:min(100cqw,100cqh*4/3,900px);height:min(100cqh,100cqw*3/4,675px);border-radius:20px;overflow:hidden;background:#000;
+  border:1.5px solid rgba(34,243,255,.55);box-shadow:0 0 0 1px rgba(255,122,0,.25),0 0 30px rgba(34,243,255,.25),0 0 90px rgba(255,122,0,.18);transition:box-shadow .12s,border-color .12s;z-index:1}
+@media (max-aspect-ratio:1/1){.stage{width:min(100cqw,100cqh*3/4);height:min(100cqh,100cqw*4/3)}}
+.stage.hit{border-color:var(--mg);box-shadow:0 0 0 2px var(--mg),0 0 50px var(--mg),0 0 120px rgba(255,122,0,.5)}
 .stage.shake{animation:shake .25s}
 @keyframes shake{20%{transform:translate(-8px,4px) rotate(-.6deg)}40%{transform:translate(7px,-5px) rotate(.6deg)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
 .stage.glitch video{animation:glitch .45s steps(2)}
@@ -48,11 +49,11 @@ video,#skel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;tr
 video{filter:saturate(1.15) contrast(1.05)}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
-.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,0,30,.75))}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,5,15,.75))}
 .corner{position:absolute;width:26px;height:26px;border:2px solid var(--cy);pointer-events:none;filter:drop-shadow(0 0 4px var(--cy))}
 .c1{top:10px;left:10px;border-right:0;border-bottom:0}.c2{top:10px;right:10px;border-left:0;border-bottom:0}
 .c3{bottom:10px;left:10px;border-right:0;border-top:0}.c4{bottom:10px;right:10px;border-left:0;border-top:0}
-#tint{position:absolute;inset:0;background:radial-gradient(circle,transparent 35%,rgba(255,43,214,.55));opacity:0;transition:opacity .3s;pointer-events:none}
+#tint{position:absolute;inset:0;background:radial-gradient(circle,transparent 35%,rgba(255,122,0,.55));opacity:0;transition:opacity .3s;pointer-events:none}
 #tint.on{opacity:1;transition:none}
 #big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(40px,11vw,104px)/.95 Bungee,Impact,sans-serif;color:#fff;
   text-shadow:-4px 0 var(--mg),4px 0 var(--cy),0 0 30px var(--mg),0 0 60px var(--cy);opacity:0;pointer-events:none;text-align:center;padding:0 10px}
@@ -67,14 +68,14 @@ video{filter:saturate(1.15) contrast(1.05)}
 #ball.bounce{animation:dribble .32s cubic-bezier(.3,0,.6,1)}
 @keyframes dribble{0%{transform:translateY(0)}45%{transform:translateY(34px) scale(1.12,.86)}55%{transform:translateY(34px) scale(1.12,.86)}100%{transform:translateY(0)}}
 #ballShadow{position:absolute;right:30px;bottom:46px;width:38px;height:8px;border-radius:50%;background:rgba(255,122,26,.35);filter:blur(3px);pointer-events:none}
-#status{position:absolute;left:44px;bottom:18px;font:600 13px "Chakra Petch";letter-spacing:.5px;background:rgba(7,4,15,.72);border:1px solid rgba(34,243,255,.4);color:var(--cy);padding:6px 12px;border-radius:8px;max-width:calc(100% - 140px);backdrop-filter:blur(6px)}
-#overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,4,15,.72);backdrop-filter:blur(4px);text-align:center;gap:10px;padding:20px}
+#status{position:absolute;left:44px;bottom:18px;font:600 13px "Chakra Petch";letter-spacing:.5px;background:rgba(5,7,12,.72);border:1px solid rgba(34,243,255,.4);color:var(--cy);padding:6px 12px;border-radius:8px;max-width:calc(100% - 140px);backdrop-filter:blur(6px)}
+#overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,7,12,.72);backdrop-filter:blur(4px);text-align:center;gap:10px;padding:20px}
 #overlay.on{display:flex}
 #overlay .n{font:400 clamp(80px,22vw,180px)/1 Bungee;color:#fff;text-shadow:0 0 10px var(--cy),0 0 40px var(--cy),0 0 90px var(--cy)}
 #overlay .t{font:400 clamp(22px,5vw,32px) Bungee;color:var(--yl);text-shadow:0 0 14px var(--or)}
 #overlay .s{color:var(--mut);letter-spacing:1px}
 </style>
-<div class="stage" id="stage">
+<div class="wrap"><div class="stage" id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="skel"></canvas>
   <div class="vig"></div>
@@ -92,23 +93,25 @@ video{filter:saturate(1.15) contrast(1.05)}
   <div id="big"></div>
   <div id="overlay"></div>
   <div id="status">Press start</div>
-</div>
+</div></div>
 
 <style>
-.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:16px;width:min(100%,780px);position:relative;z-index:1}
-button,label.btn{font:700 15px "Chakra Petch",sans-serif;letter-spacing:1.5px;text-transform:uppercase;border-radius:10px;padding:12px 22px;min-height:48px;cursor:pointer;
-  background:rgba(20,14,40,.55);backdrop-filter:blur(10px);color:var(--ink);border:1.5px solid rgba(34,243,255,.6);box-shadow:inset 0 0 12px rgba(34,243,255,.15),0 0 14px rgba(34,243,255,.2);transition:transform .12s,box-shadow .2s,background .2s}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;align-items:center;margin:0;width:min(100%,900px);position:relative;z-index:1;flex:none}
+button,label.btn{font:700 15px "Chakra Petch",sans-serif;letter-spacing:1.5px;text-transform:uppercase;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;
+  background:rgba(12,18,30,.55);backdrop-filter:blur(10px);color:var(--ink);border:1.5px solid rgba(34,243,255,.6);box-shadow:inset 0 0 12px rgba(34,243,255,.15),0 0 14px rgba(34,243,255,.2);transition:transform .12s,box-shadow .2s,background .2s}
 button:hover,label.btn:hover{box-shadow:inset 0 0 16px rgba(34,243,255,.3),0 0 26px rgba(34,243,255,.55);transform:translateY(-1px)}
-button.main{border-color:var(--mg);background:linear-gradient(135deg,rgba(255,43,214,.85),rgba(140,40,255,.85));color:#fff;box-shadow:0 0 22px rgba(255,43,214,.55)}
-button.main:hover{box-shadow:0 0 36px rgba(255,43,214,.85)}
+button.main{border-color:var(--mg);background:linear-gradient(135deg,rgba(255,122,0,.85),rgba(255,61,0,.9));color:#fff;box-shadow:0 0 22px rgba(255,122,0,.55)}
+button.main:hover{box-shadow:0 0 36px rgba(255,122,0,.85)}
 button:disabled{opacity:.45;cursor:default;transform:none}
 button:focus-visible,label.btn:focus-within{outline:2px solid var(--yl);outline-offset:3px}
 input[type=file]{display:none}
-.panel{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:center;margin-top:14px;padding:10px 18px;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);font-size:14px;color:var(--mut);position:relative;z-index:1}
+@media (max-width:600px){button,label.btn{font-size:12px;padding:8px 12px;min-height:40px;letter-spacing:1px}.panel{font-size:12px;gap:4px 12px}.tag{font-size:12px}#ball{width:40px;height:40px;bottom:50px}}
+@media (max-height:640px){.tag{display:none}}
+.panel{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;align-items:center;margin:0;padding:6px 16px;flex:none;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);font-size:14px;color:var(--mut);position:relative;z-index:1}
 .panel b{color:var(--yl);font-family:Bungee;font-weight:400;text-shadow:0 0 8px var(--or)}
 input[type=range]{width:130px;accent-color:var(--mg)}
 input[type=checkbox]{accent-color:var(--cy)}
-.foot{margin-top:18px;font-size:12px;color:#5d587a;letter-spacing:1px;text-align:center;position:relative;z-index:1}
+.foot{margin-top:18px;font-size:12px;color:#566175;letter-spacing:1px;text-align:center;position:relative;z-index:1}
 </style>
 <div class="row">
   <button id="start" class="main">Start camera</button>
@@ -121,7 +124,6 @@ input[type=checkbox]{accent-color:var(--cy)}
   <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
   <label><input type="checkbox" id="showSkel" checked> Skeleton</label>
 </div>
-<p class="foot">while they are out partying… you are hussing.</p>
 
 <script>var MP = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/";</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
@@ -134,7 +136,7 @@ const fine = matchMedia("(pointer:fine)").matches;
 const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let W, H, D, city = [], dust = [];
 const mouse = { x: -9999, y: -9999, on: false, r: 0 };
-const COLS = ["#ff2bd6", "#22f3ff", "#ffe14a", "#9b5cff"];
+const COLS = ["#ff7a00", "#22f3ff", "#ffe14a", "#2f7bff"];
 
 function build(){
   D = Math.min(devicePixelRatio, 2); W = bg.width = innerWidth * D; H = bg.height = innerHeight * D;
@@ -190,11 +192,11 @@ function frame(){
   t++;
   // sky
   const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, "#07040f"); sky.addColorStop(.6, "#14072b"); sky.addColorStop(1, "#2a0b3d");
+  sky.addColorStop(0, "#05070c"); sky.addColorStop(.6, "#0a1424"); sky.addColorStop(1, "#13233a");
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
   // moon glow
   const mg = g.createRadialGradient(W * .82, H * .16, 0, W * .82, H * .16, 160 * D);
-  mg.addColorStop(0, "rgba(255,43,214,.35)"); mg.addColorStop(1, "transparent"); g.fillStyle = mg; g.fillRect(0, 0, W, H);
+  mg.addColorStop(0, "rgba(255,122,0,.35)"); mg.addColorStop(1, "transparent"); g.fillStyle = mg; g.fillRect(0, 0, W, H);
 
   // dust / particles + black hole gravity
   mouse.r += ((mouse.on ? 1 : 0) - mouse.r) * .08;
@@ -219,8 +221,8 @@ function frame(){
   flash *= .93;
   const base = H;
   for(const b of city){
-    g.fillStyle = "#0b0618"; g.fillRect(b.x, base - b.h, b.w, b.h);
-    g.fillStyle = "rgba(255,43,214,.5)"; g.fillRect(b.x, base - b.h, b.w, 2 * D);
+    g.fillStyle = "#070b14"; g.fillRect(b.x, base - b.h, b.w, b.h);
+    g.fillStyle = "rgba(255,122,0,.5)"; g.fillRect(b.x, base - b.h, b.w, 2 * D);
     for(const w of b.wins){
       if(!reduce && --w.t < 0){ w.on = Math.random() < .55; w.c = COLS[Math.random() * 4 | 0]; w.t = 20 + Math.random() * 120; }
       const lit = w.on || flash > .3;
@@ -238,7 +240,7 @@ function frame(){
   if(fine && mouse.r > .02){
     const R = 34 * D * mouse.r;
     const ring = g.createRadialGradient(mouse.x, mouse.y, R * .55, mouse.x, mouse.y, R * 2.4);
-    ring.addColorStop(0, "rgba(0,0,0,1)"); ring.addColorStop(.28, "rgba(255,180,80,.9)"); ring.addColorStop(.42, "rgba(255,43,214,.55)");
+    ring.addColorStop(0, "rgba(0,0,0,1)"); ring.addColorStop(.28, "rgba(255,180,80,.9)"); ring.addColorStop(.42, "rgba(255,122,0,.55)");
     ring.addColorStop(.7, "rgba(34,243,255,.12)"); ring.addColorStop(1, "transparent");
     g.fillStyle = ring; g.beginPath(); g.arc(mouse.x, mouse.y, R * 2.4, 0, 7); g.fill();
     g.save(); g.translate(mouse.x, mouse.y); g.rotate(t * .04); g.scale(1, .32);
@@ -308,7 +310,7 @@ function swingFx(at, idx){
   pops.push({ x: at.x, y: at.y - 40 * d, t: 0, txt: WORDS[idx], rot: (Math.random() - .5) * .5 });
   for(let i = 0; i < 14; i++){
     const a = Math.random() * 6.28, v = (2 + Math.random() * 5) * d;
-    parts.push({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2 * d, life: 1, c: ["#22f3ff","#ff2bd6","#ffe14a"][Math.random()*3|0], r: (3 + Math.random() * 4) * d });
+    parts.push({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2 * d, life: 1, c: ["#22f3ff","#ff7a00","#ffe14a"][Math.random()*3|0], r: (3 + Math.random() * 4) * d });
   }
   stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
   stage.classList.add("hit"); setTimeout(() => stage.classList.remove("hit"), 120);
@@ -323,7 +325,7 @@ function comboFx(n){
   const d = devicePixelRatio;
   for(let i = 0; i < 60; i++){
     const a = Math.random() * 6.28, v = (4 + Math.random() * 10) * d;
-    parts.push({ x: fx.width / 2, y: fx.height / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4, c: ["#ff2bd6", "#22f3ff", "#ffe14a", "#fff"][i % 4], r: (3 + Math.random() * 6) * d });
+    parts.push({ x: fx.width / 2, y: fx.height / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4, c: ["#ff7a00", "#22f3ff", "#ffe14a", "#fff"][i % 4], r: (3 + Math.random() * 6) * d });
   }
 }
 function drawFx(){
@@ -338,9 +340,9 @@ function drawFx(){
     fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.scale(s, s);
     fctx.globalAlpha = Math.max(0, 1 - p.t); fctx.font = `${44 * d}px Anton, Impact, sans-serif`;
     fctx.font = `${40 * d}px Bungee, Impact, sans-serif`;
-    fctx.shadowColor = "#ff2bd6"; fctx.shadowBlur = 24 * d;
+    fctx.shadowColor = "#ff7a00"; fctx.shadowBlur = 24 * d;
     fctx.fillStyle = "#22f3ff"; fctx.fillText(p.txt, -3 * d, 0);
-    fctx.fillStyle = "#ff2bd6"; fctx.fillText(p.txt, 3 * d, 0);
+    fctx.fillStyle = "#ff7a00"; fctx.fillText(p.txt, 3 * d, 0);
     fctx.shadowBlur = 0; fctx.fillStyle = "#fff"; fctx.fillText(p.txt, 0, 0); fctx.restore(); }
   pops = pops.filter(p => p.t < 1);
   fctx.globalAlpha = 1;
@@ -441,7 +443,7 @@ function drawSkel(lm){
   sctx.clearRect(0, 0, skel.width, skel.height);
   if(!lm || !$("showSkel").checked) return;
   const W = skel.width, H = skel.height;
-  sctx.lineWidth = 4; sctx.strokeStyle = "#22f3ff"; sctx.fillStyle = "#ff2bd6"; sctx.shadowColor = "#22f3ff"; sctx.shadowBlur = 12;
+  sctx.lineWidth = 4; sctx.strokeStyle = "#22f3ff"; sctx.fillStyle = "#ff7a00"; sctx.shadowColor = "#22f3ff"; sctx.shadowBlur = 12;
   for(const [a,b] of BONES){ sctx.beginPath(); sctx.moveTo(lm[a].x*W, lm[a].y*H); sctx.lineTo(lm[b].x*W, lm[b].y*H); sctx.stroke(); }
   for(const i of [11,12,13,14,15,16]){ sctx.beginPath(); sctx.arc(lm[i].x*W, lm[i].y*H, i > 14 ? 10 : 6, 0, 7); sctx.fill(); }
 }
