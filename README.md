@@ -2,7 +2,7 @@
 
 **Swing your arms in front of your webcam and it plays the "huss huss huss" meme sound.**
 
-Every swing = one *huss*. Three fast swings = a combo. Runs entirely in the browser, on laptop or phone.
+Raise both hands to chest height, then every swing = one *huss*. Three fast swings = a combo. Runs entirely in the browser, on laptop or phone.
 
 ### ▶ [huzzer.vercel.app](https://huzzer.vercel.app)
 
@@ -32,7 +32,9 @@ Pose tracking is done by [MediaPipe Pose](https://developers.google.com/mediapip
 ```mermaid
 flowchart LR
   A[Webcam frame] --> B[MediaPipe Pose<br/>33 landmarks]
-  B --> C[Wrists relative to<br/>chest centre]
+  B --> H{Both hands raised<br/>to chest height?}
+  H -- no --> B
+  H -- yes --> C[Wrists relative to<br/>chest centre]
   C --> D[Divide by body size]
   D --> E{Arms turned around<br/>after a big enough swing?}
   E -- "yes, both arms same way" --> F[🔊 huss]
@@ -46,15 +48,26 @@ The interesting part is what it measures against, because the obvious approaches
 | **Torso twist** | Measuring wrists against the camera frame: when you swing, your torso twists and your shoulders look narrower, which faked or cancelled swings | Wrists are measured **relative to the chest centre**, divided by your **body size** (the widest your shoulders have looked recently), so twisting doesn't shrink it |
 | **Clapping / arms in & out** | Using the midpoint of both hands: when one hand got hidden, the midpoint jumped and counted as a swing | Both wrists must **travel the same direction**, each far enough |
 | **Motion blur** | Fast arms make the model lose confidence for a frame, which reset the tracker mid-swing | The last good wrist position is held for up to 350 ms |
+| **Arms hanging down** | Swinging relaxed arms by your sides still moved the wrists left and right, so it counted | Both hands must be **raised to about chest height**: halfway down the torso, measured from the hips when visible or estimated from shoulder width. A dashed guide line shows where, and the hand dots turn green when high enough |
 | **Jitter** | Tiny wobbles at the end of a swing counted as extra swings | A turn only counts after the arms come back a minimum distance (hysteresis) |
 
 A swing is counted at the **turning point** (when your arms reverse direction), not at the end of a gesture. That's why the sound feels instant instead of lagging behind.
+
+## Running smoothly on phones
+
+Phones and low-end machines get a **lite mode** automatically:
+
+- The night town is painted once into offscreen canvases. Each frame just copies them, and only dust, party windows and flashes are drawn live.
+- Pose tracking is paced so it uses at most about half of each phone's time, leaving the rest for the page.
+- Glass blur, blended scanlines, video filters and stacked glow shadows are swapped for flat versions, because they are expensive on mobile GPUs.
+
+On a simulated slow phone (6× CPU slowdown) the page went from **16 to 59 fps** when idle and from **2 to 31 fps** with the camera on. The detector has tests confirming it still counts swings when phones track only 10–15 times a second.
 
 The ⚙ settings panel shows the size of your last swing vs. what's needed, so the **Sensitivity** slider can be tuned in seconds.
 
 ## Tests
 
-The detector is covered by simulated-movement tests: realistic swings with twisting, drifting and blur must count, and swaying, clapping, opposite-direction arms, jitter and a hand leaving the frame must not.
+The detector is covered by simulated-movement tests: realistic swings with twisting, drifting and blur must count (including at slower phone tracking rates), and swaying, arms hanging down, clapping, opposite-direction arms, jitter and a hand leaving the frame must not.
 
 ```bash
 npm test
@@ -71,6 +84,11 @@ npm test
 ✔ ignores standing still with tracking jitter
 ✔ ignores a hand that keeps leaving the frame
 ✔ small swings count on high sensitivity but not on low
+✔ still counts at a phone's slower tracking rate (15 and 10 per second)
+✔ ignores swinging with the arms hanging down (hands at hip level)
+✔ ignores it with arms down even when the hips are visible
+✔ counts with hands raised to chest height when the hips are visible
+✔ stops counting the moment the hands drop, and resumes when raised
 ```
 
 ## Run it locally
