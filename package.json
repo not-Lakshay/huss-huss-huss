@@ -1,0 +1,11 @@
+{
+  "name": "huss-huss-huss",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Swing your arms in front of the webcam and it plays the 'huss huss huss' meme sound. Pose tracking in the browser, no backend.",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test tests/detector.test.js"
+  },
+  "license": "MIT"
+}
