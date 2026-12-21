@@ -178,32 +178,39 @@ setInterval(() => { if(performance.now() - lastSwingT > COMBO_GAP){ streak = 0; 
 // ================= SWING DETECTION =================
 // Average wrist x in shoulder-widths. A swing = arms reach a turning point after travelling far enough.
 // Fires at the turn itself (with a tiny return threshold), so the sound lands on the beat.
-let smooth = null, prevSmooth = null, dir = 0, extreme = null, lastTurn = null;
+// Rules that stop false hits:
+//  - BOTH wrists must be visible (no switching to one hand, which made the position jump)
+//  - both wrists must travel the SAME direction, each far enough (bringing arms together = opposite = ignored)
+//  - any frame where a wrist is lost resets the tracker instead of counting
+let smooth = null, sL = null, sR = null, dir = 0, extreme = null, lastTurn = null;
+function resetTracker(){ smooth = sL = sR = extreme = lastTurn = null; dir = 0; }
 function detect(lm, now){
   const ls = lm[11], rs = lm[12], lw = lm[15], rw = lm[16];
-  if(ls.visibility < .5 || rs.visibility < .5){ status("Get your shoulders in frame"); return; }
-  const wrists = [lw, rw].filter(w => w.visibility > .4);
-  if(!wrists.length){ status("Show your arms"); return; }
-  status(wrists.length === 2 ? "Tracking both arms ✓" : "Tracking one arm");
+  if(ls.visibility < .5 || rs.visibility < .5){ status("Get your shoulders in frame"); resetTracker(); return; }
+  if(lw.visibility < .5 || rw.visibility < .5){ status("Show BOTH arms (step back a bit)"); resetTracker(); return; }
+  status("Tracking both arms ✓");
 
-  const sw = Math.max(Math.abs(ls.x - rs.x), 0.05);
-  const x = wrists.reduce((s, w) => s + w.x, 0) / wrists.length / sw;
-  smooth = smooth === null ? x : smooth * 0.25 + x * 0.75;     // light smoothing = low lag
-  const minSwing = 1.05 - $("sens").value * 0.075;              // ~0.98 strict .. ~0.3 loose
-  const back = minSwing * 0.15;                                  // how far back counts as "turned"
+  const sw = Math.max(Math.abs(ls.x - rs.x), 0.08);
+  const a = 0.75;                                                  // light smoothing = low lag
+  sL = sL === null ? lw.x / sw : sL * (1 - a) + (lw.x / sw) * a;
+  sR = sR === null ? rw.x / sw : sR * (1 - a) + (rw.x / sw) * a;
+  smooth = (sL + sR) / 2;
+  const minSwing = 1.05 - $("sens").value * 0.075;                // ~0.98 strict .. ~0.3 loose
+  const back = minSwing * 0.15;                                    // how far back counts as "turned"
 
-  if(extreme === null){ extreme = lastTurn = smooth; return; }
-  if(dir === 0){ if(Math.abs(smooth - extreme) > back){ dir = Math.sign(smooth - extreme); extreme = smooth; } return; }
-  if((dir > 0 && smooth > extreme) || (dir < 0 && smooth < extreme)){ extreme = smooth; return; }
-  if(Math.abs(smooth - extreme) < back) return;
+  if(extreme === null){ extreme = { m: smooth, l: sL, r: sR }; lastTurn = { ...extreme }; return; }
+  if(dir === 0){ if(Math.abs(smooth - extreme.m) > back){ dir = Math.sign(smooth - extreme.m); extreme = { m: smooth, l: sL, r: sR }; } return; }
+  if((dir > 0 && smooth > extreme.m) || (dir < 0 && smooth < extreme.m)){ extreme = { m: smooth, l: sL, r: sR }; return; }
+  if(Math.abs(smooth - extreme.m) < back) return;
 
-  // turned around
-  const travelled = Math.abs(extreme - lastTurn);
-  if(travelled >= minSwing){
-    const ws = wrists.reduce((a, w) => ({ x: a.x + w.x / wrists.length, y: a.y + w.y / wrists.length }), { x: 0, y: 0 });
-    onSwing(now, toScreen(ws));
+  // turned around: was it a real swing with both arms going the same way?
+  const dm = extreme.m - lastTurn.m, dl = extreme.l - lastTurn.l, dr = extreme.r - lastTurn.r;
+  const together = Math.sign(dl) === Math.sign(dm) && Math.sign(dr) === Math.sign(dm)
+                && Math.abs(dl) >= minSwing * 0.6 && Math.abs(dr) >= minSwing * 0.6;
+  if(Math.abs(dm) >= minSwing && together){
+    onSwing(now, toScreen({ x: (lw.x + rw.x) / 2, y: (lw.y + rw.y) / 2 }));
   }
-  lastTurn = extreme; dir = -dir; extreme = smooth;
+  lastTurn = extreme; dir = -dir; extreme = { m: smooth, l: sL, r: sR };
 }
 
 // ================= 30s CHALLENGE =================
