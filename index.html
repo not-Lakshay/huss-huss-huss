@@ -63,6 +63,15 @@ video{filter:saturate(1.15) contrast(1.05)}
 .c3{bottom:10px;left:10px;border-right:0;border-top:0}.c4{bottom:10px;right:10px;border-left:0;border-top:0}
 #tint{position:absolute;inset:0;background:radial-gradient(circle,transparent 35%,rgba(255,122,0,.55));opacity:0;transition:opacity .3s;pointer-events:none}
 #tint.on{opacity:1;transition:none}
+#demo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;text-align:center}
+#demo.off{display:none}
+#demo svg{width:min(42%,190px);height:auto}
+#demo .arms{transform-origin:100px 76px;animation:armswing 1s ease-in-out infinite alternate}
+@keyframes armswing{0%{transform:translateX(-22px) rotate(-8deg)}100%{transform:translateX(22px) rotate(8deg)}}
+#demo p{margin:0;font:600 clamp(14px,2.6vw,18px)/1.35 "Chakra Petch";color:var(--ink)}#demo p b{color:var(--yl)}#demo p span{color:var(--mut);font-size:.85em}
+#load{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(60%,320px);display:none;text-align:center;font:600 13px "Chakra Petch";color:var(--cy)}
+#load.on{display:block}#load .bar{height:8px;border-radius:5px;background:rgba(34,243,255,.15);border:1px solid rgba(34,243,255,.4);overflow:hidden;margin-top:6px}
+#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--mg));box-shadow:0 0 10px var(--cy);transition:width .15s}
 #big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(40px,11vw,104px)/.95 Bungee,Impact,sans-serif;color:#fff;
   text-shadow:-4px 0 var(--mg),4px 0 var(--cy),0 0 30px var(--mg),0 0 60px var(--cy);opacity:0;pointer-events:none;text-align:center;padding:0 10px}
 #big.on{animation:pop .95s ease-out}
@@ -103,6 +112,17 @@ video{filter:saturate(1.15) contrast(1.05)}
   <div id="meter"><i></i><b id="meterDot"></b><span>L</span><span>R</span></div>
   <div id="ballShadow"></div>
   <svg id="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff7a1a" stroke="#2a0d00" stroke-width="4"/><path d="M4 50h92M50 4v92M17 18c18 16 18 48 0 64M83 18c-18 16-18 48 0 64" fill="none" stroke="#2a0d00" stroke-width="4"/></svg>
+  <div id="demo" aria-hidden="true">
+    <svg viewBox="0 0 200 200" width="180" height="180">
+      <g fill="none" stroke="#22f3ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #22f3ff)">
+        <circle cx="100" cy="42" r="18"/>
+        <path d="M100 62v62M100 124l-22 48M100 124l22 48"/>
+        <g class="arms"><path d="M72 76h56"/><path d="M72 76l-14 34M128 76l-14 34"/><circle cx="58" cy="110" r="6" fill="#ff7a00" stroke="#ff7a00"/><circle cx="114" cy="110" r="6" fill="#ff7a00" stroke="#ff7a00"/></g>
+      </g>
+    </svg>
+    <p>Swing <b>both arms</b> left ↔ right<br><span>each swing = one huss</span></p>
+  </div>
+  <div id="load"><span id="loadTxt">Loading pose model…</span><div class="bar"><i id="loadBar"></i></div></div>
   <div id="big"></div>
   <div id="overlay"></div>
   <div id="status">Press start</div>
@@ -120,8 +140,16 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--yl);outline-
 input[type=file]{display:none}
 @media (max-width:600px){button,label.btn{font-size:12px;padding:8px 12px;min-height:40px;letter-spacing:1px}.panel{font-size:12px;gap:4px 12px}.tag{font-size:12px}#ball{width:40px;height:40px;bottom:50px}}
 @media (max-height:640px){.tag{display:none}}
-.panel{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;align-items:center;margin:0;padding:6px 16px;flex:none;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);font-size:14px;color:var(--mut);position:relative;z-index:1}
-.panel b{color:var(--yl);font-family:Bungee;font-weight:400;text-shadow:0 0 8px var(--or)}
+.best{font-size:14px;color:var(--mut);letter-spacing:1px;padding:0 4px}.best b{color:var(--yl);font-family:Bungee;font-weight:400;text-shadow:0 0 8px var(--or)}
+button.icon{padding:0;width:46px;min-height:44px;display:grid;place-items:center}
+button.icon[aria-expanded=true]{border-color:var(--yl);color:var(--yl)}
+button.sm,label.btn.sm{font-size:12px;padding:6px 12px;min-height:34px}
+.privacy{margin:0;font-size:12px;color:var(--mut);flex:none;position:relative;z-index:1;text-align:center}
+.panel[hidden]{display:none}
+.panel{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;width:min(94vw,560px);box-shadow:0 10px 40px rgba(0,0,0,.6);background:rgba(8,12,22,.92)!important;
+display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center;margin:0;padding:12px 16px;flex:none;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);font-size:14px;color:var(--mut)}
+.tune{flex-basis:100%;text-align:center;font-size:13px;color:var(--ink);font-weight:600;letter-spacing:.3px}
+.tune .ok{color:#4dff9a}.tune .no{color:var(--or)}
 input[type=range]{width:130px;accent-color:var(--mg)}
 input[type=checkbox]{accent-color:var(--cy)}
 .foot{margin-top:18px;font-size:12px;color:#566175;letter-spacing:1px;text-align:center;position:relative;z-index:1}
@@ -129,13 +157,16 @@ input[type=checkbox]{accent-color:var(--cy)}
 <div class="row">
   <button id="start" class="main">Start camera</button>
   <button id="game" disabled>30s challenge</button>
-  <button id="test">Test sound</button>
-  <label class="btn">Change sound<input type="file" id="file" accept="audio/*"></label>
+  <span class="best">BEST <b id="best">0</b></span>
+  <button id="gear" class="icon" aria-label="Settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2.3-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></button>
 </div>
-<div class="panel">
-  <span>BEST <b id="best">0</b></span>
+<p class="privacy">🔒 Your camera never leaves your device. Nothing is recorded or uploaded.</p>
+<div class="panel" id="settings" hidden>
   <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
   <label><input type="checkbox" id="showSkel" checked> Skeleton</label>
+  <button id="test" class="sm">Test sound</button>
+  <label class="btn sm">Change sound<input type="file" id="file" accept="audio/*"></label>
+  <div class="tune" id="tune">Last swing: — · Swing to see how big your swings are</div>
 </div>
 
 </main>
@@ -399,9 +430,9 @@ function detect(lm, now){
   const dm = extreme.m - lastTurn.m, dl = extreme.l - lastTurn.l, dr = extreme.r - lastTurn.r;
   const sameWay = Math.sign(dl) === Math.sign(dm) && Math.sign(dr) === Math.sign(dm)
                && Math.abs(dl) >= minSwing * 0.35 && Math.abs(dr) >= minSwing * 0.35;
-  if(Math.abs(dm) >= minSwing && sameWay){
-    onSwing(now, toScreen({ x: (lw.x + rw.x) / 2, y: (lw.y + rw.y) / 2 }));
-  }
+  const counted = Math.abs(dm) >= minSwing && sameWay;
+  if(counted) onSwing(now, toScreen({ x: (lw.x + rw.x) / 2, y: (lw.y + rw.y) / 2 }));
+  if(Math.abs(dm) > minSwing * 0.3) tuneInfo(Math.abs(dm), minSwing, counted, sameWay);
   lastTurn = extreme; dir = -dir; extreme = { m: smooth, l: sL, r: sR };
 }
 
@@ -453,6 +484,48 @@ function drawSkel(lm){
 }
 
 
+// ================= MODEL DOWNLOAD WITH PROGRESS =================
+// Downloads the three big model files ourselves so we can show a real progress bar (~12 MB).
+// The model file is handed to MediaPipe directly; the other two land in the browser cache it reads from.
+async function prefetchModel(){
+  const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+  const files = [
+    [simd ? "pose_solution_simd_wasm_bin.wasm" : "pose_solution_wasm_bin.wasm", simd ? 6104372 : 5994571],
+    ["pose_solution_packed_assets.data", 2962288],
+    ["pose_landmark_lite.tflite", 2819824],
+  ];
+  const total = files.reduce((a, f) => a + f[1], 0), got = {}, blobs = {};
+  const show = () => {
+    const n = Object.values(got).reduce((a, b) => a + b, 0), pct = Math.min(100, n / total * 100);
+    $("loadBar").style.width = pct + "%";
+    $("loadTxt").textContent = `Loading pose model… ${(n / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB`;
+  };
+  $("load").classList.add("on"); show();
+  try{
+    await Promise.all(files.map(async ([f]) => {
+      const r = await fetch(MP + f); if(!r.ok || !r.body) throw 0;
+      const rd = r.body.getReader(), parts = []; got[f] = 0;
+      for(;;){ const { done, value } = await rd.read(); if(done) break; parts.push(value); got[f] += value.length; show(); }
+      if(f.endsWith(".tflite")) blobs[f] = URL.createObjectURL(new Blob(parts));
+    }));
+  }catch{ /* progress is a nicety: if it fails MediaPipe just downloads normally */ }
+  $("loadTxt").textContent = "Starting tracker…"; $("loadBar").style.width = "100%";
+  return blobs;
+}
+
+// ================= SETTINGS =================
+$("gear").onclick = e => {
+  e.stopPropagation();
+  const p = $("settings"), open = p.hidden; p.hidden = !open; $("gear").setAttribute("aria-expanded", open);
+};
+document.addEventListener("click", e => { const p = $("settings"); if(!p.hidden && !p.contains(e.target) && e.target !== $("gear")){ p.hidden = true; $("gear").setAttribute("aria-expanded", false); } });
+// tuning readout: shows how big each swing was vs. what's needed, so you can set Sensitivity quickly
+function tuneInfo(size, need, counted, sameWay){
+  const el = $("tune");
+  const why = counted ? '<span class="ok">counted ✓</span>' : !sameWay && size >= need ? '<span class="no">arms went different ways</span>' : '<span class="no">too small</span>';
+  el.innerHTML = `Last swing: <b>${size.toFixed(2)}</b> · needs <b>${need.toFixed(2)}</b> · ${why}`;
+}
+
 // ================= START =================
 async function start(){
   $("start").disabled = true; audio().resume();
@@ -461,6 +534,7 @@ async function start(){
     status("Asking for camera…");
     video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
     await video.play();
+    $("demo").classList.add("off");
   }catch(err){
     $("start").disabled = false;
     status({ NotAllowedError: "Camera permission denied: allow it in the address bar / browser settings",
@@ -470,10 +544,12 @@ async function start(){
   }
   try{
     status("Camera on ✓ Loading pose model…");
-    const pose = new Pose({ locateFile: f => MP + f });
+    const blobs = await prefetchModel();
+    const pose = new Pose({ locateFile: f => blobs[f] || MP + f });
     pose.setOptions({ modelComplexity: 0, smoothLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
     pose.onResults(r => { const lm = r.poseLandmarks; drawSkel(lm); if(lm) detect(lm, performance.now()); else status("No one in frame"); });
     await pose.initialize();
+    $("load").classList.remove("on");
     $("start").textContent = "● Live"; $("game").disabled = false;
     status("Step back so your upper body is visible");
     let busy = false;
@@ -483,7 +559,7 @@ async function start(){
     };
     loop();
   }catch(err){
-    console.error(err); $("start").disabled = false;
+    console.error(err); $("start").disabled = false; $("load").classList.remove("on");
     status("Pose model failed to load: " + (err?.message || err));
   }
 }
