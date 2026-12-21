@@ -1,0 +1,110 @@
+// Tests for the swing detector (js/detector.js).
+// Run with:  npm test   (or: node --test tests/detector.test.js)
+//
+// The detector runs in the browser, so here we load it into a sandbox with tiny stand-ins
+// for the page (sensitivity slider, status text, meter) and feed it fake pose landmarks:
+// 30 frames per second, shoulders at landmarks 11/12, wrists at 15/16, x in 0..1 like MediaPipe.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const SRC = fs.readFileSync(path.join(__dirname, "..", "js", "detector.js"), "utf8");
+
+function makeDetector(sensitivity = 6){
+  const ctx = {
+    hits: 0,
+    $: () => ({ value: sensitivity }),
+    status: () => {},
+    document: { getElementById: () => null },
+    toScreen: p => p,
+    tuneInfo: () => {},
+    Math,
+  };
+  ctx.onSwing = () => { ctx.hits++; };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  return ctx;
+}
+
+const P = (x, visibility = 1, y = 0.5) => ({ x, y, visibility });
+
+// Runs `seconds` of movement. frame(t, i) returns wrist/shoulder x positions (+ optional visibility).
+function run(frame, { seconds = 3, sensitivity = 6 } = {}){
+  const d = makeDetector(sensitivity);
+  const n = Math.round(seconds * 30);
+  for(let i = 0; i < n; i++){
+    const o = frame(i / 30, i);
+    const lm = {
+      11: P(o.ls ?? 0.4), 12: P(o.rs ?? 0.6),
+      15: P(o.l, o.lv ?? 1), 16: P(o.r, o.rv ?? 1),
+    };
+    d.detect(lm, i * 33);
+  }
+  return d.hits;
+}
+
+// Arms swinging side to side together, 1.5 full swings per second each way.
+const swing = t => 0.12 * Math.sin(t * 2 * Math.PI * 1.5);
+
+test("counts a plain left-right swing (about 3 per second)", () => {
+  const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t) }));
+  assert.ok(hits >= 7 && hits <= 9, `got ${hits}`);
+});
+
+test("still counts when the torso twists and the shoulders look narrower", () => {
+  const hits = run(t => {
+    const k = swing(t);
+    return { l: 0.35 + k, r: 0.65 + k, ls: 0.4 + k * 0.4 + Math.abs(k) * 0.3, rs: 0.6 + k * 0.4 - Math.abs(k) * 0.3 };
+  });
+  assert.ok(hits >= 7 && hits <= 9, `got ${hits}`);
+});
+
+test("still counts when the whole body drifts sideways", () => {
+  const hits = run(t => {
+    const drift = 0.1 * t / 3;
+    return { l: 0.35 + swing(t) + drift, r: 0.65 + swing(t) + drift, ls: 0.4 + drift, rs: 0.6 + drift };
+  });
+  assert.ok(hits >= 7 && hits <= 9, `got ${hits}`);
+});
+
+test("still counts when fast arms blur and wrists drop out for a frame", () => {
+  const hits = run((t, i) => ({ l: 0.35 + swing(t), r: 0.65 + swing(t), lv: i % 3 ? 1 : 0.1, rv: (i + 1) % 3 ? 1 : 0.1 }));
+  assert.ok(hits >= 7 && hits <= 9, `got ${hits}`);
+});
+
+test("ignores the whole body swaying with arms resting", () => {
+  const hits = run(t => {
+    const k = 0.06 * Math.sin(t * 9.4);
+    return { l: 0.35 + k, r: 0.65 + k, ls: 0.4 + k, rs: 0.6 + k };
+  });
+  assert.equal(hits, 0);
+});
+
+test("ignores bringing the arms together (clapping)", () => {
+  const hits = run(t => ({ l: 0.35 + Math.abs(swing(t)), r: 0.65 - Math.abs(swing(t)) }));
+  assert.equal(hits, 0);
+});
+
+test("ignores arms moving in opposite directions", () => {
+  const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 - swing(t) }));
+  assert.equal(hits, 0);
+});
+
+test("ignores standing still with tracking jitter", () => {
+  const hits = run(() => ({ l: 0.35 + Math.random() * 0.01, r: 0.65 + Math.random() * 0.01 }));
+  assert.equal(hits, 0);
+});
+
+test("ignores a hand that keeps leaving the frame", () => {
+  const hits = run(t => ({ l: 0.3, r: 0.7, rv: Math.floor(t * 6) % 2 ? 1 : 0.1 }));
+  assert.equal(hits, 0);
+});
+
+test("small swings count on high sensitivity but not on low", () => {
+  const small = t => ({ l: 0.35 + swing(t) * 0.45, r: 0.65 + swing(t) * 0.45 });
+  assert.ok(run(small, { sensitivity: 10 }) >= 6, "should count at sensitivity 10");
+  assert.equal(run(small, { sensitivity: 1 }), 0, "should not count at sensitivity 1");
+});
