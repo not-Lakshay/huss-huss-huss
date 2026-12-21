@@ -33,7 +33,7 @@ async function start(){
   if(!navigator.mediaDevices?.getUserMedia){ $("start").disabled = false; status("No camera access here: use Chrome or Safari, over https"); return; }
   try{
     status("Asking for camera…");
-    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: LITE ? 480 : 640 }, height: { ideal: LITE ? 360 : 480 }, frameRate: { ideal: 30 } }, audio: false });
     await video.play();
     $("demo").classList.add("off");
   }catch(err){
@@ -53,9 +53,17 @@ async function start(){
     $("load").classList.remove("on");
     $("start").textContent = "● Live"; $("game").disabled = false;
     status("Step back so your upper body is visible");
-    let busy = false;
+    let busy = false, lastEnd = 0, stepMs = 30;
     const loop = async () => {
-      if(!busy && video.readyState >= 2){ busy = true; try { await pose.send({ image: video }); } finally { busy = false; } }
+      // Each tracking step blocks the page while it runs. On phones we pace it so tracking gets at most
+      // about half the time: wait at least as long as the last step took (and >= 62 ms, ~15/s).
+      // A fast phone still tracks ~15x a second; a slow one tracks less often but the page stays smooth.
+      const now = performance.now();
+      if(!busy && video.readyState >= 2 && (!LITE || now - lastEnd > Math.max(62 - stepMs, stepMs))){
+        busy = true; const t0 = performance.now();
+        try { await pose.send({ image: video }); }
+        finally { busy = false; lastEnd = performance.now(); stepMs = stepMs * .7 + (lastEnd - t0) * .3; }
+      }
       video.requestVideoFrameCallback ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
     };
     loop();
