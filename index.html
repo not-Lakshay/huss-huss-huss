@@ -4,77 +4,264 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Huss Huss Huss</title>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0c10;--ink:#f4f4f4;--acc:#ff6a1a;--acc2:#ffd84a;--mut:#8a8f9c;--panel:#16181f}
+:root{--bg:#07040f;--ink:#eef3ff;--cy:#22f3ff;--mg:#ff2bd6;--yl:#ffe14a;--or:#ff7a1a;--mut:#8f8bb0;--glass:rgba(20,14,40,.45)}
 *{box-sizing:border-box}
 html,body{overscroll-behavior:none}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a1408 0,var(--bg) 60%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
-h1{font:400 clamp(34px,8vw,64px)/1 Anton,Impact,sans-serif;margin:6px 0 2px;letter-spacing:1px}
-h1 span{color:var(--acc)}
-p.sub{color:var(--mut);margin:0 0 10px;text-align:center;font-size:15px}
-.stage{position:relative;width:min(100%,760px);aspect-ratio:4/3;background:#000;border-radius:18px;overflow:hidden;border:3px solid #222;transition:border-color .1s}
-@media (max-aspect-ratio:1/1){.stage{aspect-ratio:3/4}}
-.stage.hit{border-color:var(--acc)}
-.stage.shake{animation:shake .25s}
-@keyframes shake{20%{transform:translate(-8px,4px) rotate(-.6deg)}40%{transform:translate(7px,-5px) rotate(.6deg)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
-video,#skel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#tint{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,#ff6a1a88);opacity:0;transition:opacity .25s;pointer-events:none}
-#tint.on{opacity:1;transition:none}
-#big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(44px,12vw,110px)/.95 Anton,Impact,sans-serif;color:var(--acc2);-webkit-text-stroke:3px #000;text-shadow:0 6px 0 #000;opacity:0;pointer-events:none;text-align:center;transform:scale(.6)}
-#big.on{animation:pop .9s ease-out}
-@keyframes pop{0%{opacity:0;transform:scale(.5) rotate(-6deg)}15%{opacity:1;transform:scale(1.15) rotate(3deg)}30%{transform:scale(1) rotate(-1deg)}80%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
-.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;font:400 22px Anton,Impact,sans-serif;text-shadow:0 2px 6px #000}
-.hud b{color:var(--acc)}
-#combo{font-size:30px;color:var(--acc2);opacity:0;transition:opacity .2s}
-#combo.on{opacity:1}
-#status{position:absolute;left:10px;bottom:10px;font-size:13px;background:#000c;padding:6px 12px;border-radius:12px;max-width:calc(100% - 20px)}
-#overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000a;text-align:center;gap:8px;padding:20px}
-#overlay.on{display:flex}
-#overlay .n{font:400 clamp(80px,22vw,180px)/1 Anton,Impact,sans-serif;color:var(--acc)}
-#overlay .t{font:400 28px Anton,Impact,sans-serif}
-#overlay .s{color:var(--mut)}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:12px;width:min(100%,760px)}
-button,label.btn{font:700 16px Inter,sans-serif;background:var(--acc);color:#111;border:0;border-radius:12px;padding:12px 20px;cursor:pointer;min-height:46px}
-button:disabled{opacity:.5;cursor:default}
-.ghost{background:#262a33!important;color:var(--ink)!important}
-input[type=file]{display:none}
-.small{font-size:14px;color:var(--mut)}
-input[type=range]{width:130px;accent-color:var(--acc)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 12px 28px;overflow-x:hidden}
+@media (pointer:fine){body.hole,body.hole *{cursor:none!important}}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>HUSS <span>HUSS</span> HUSS</h1>
-<p class="sub">Swing your arms left ↔ right. Every swing = one huss. Three fast swings = combo.</p>
+<canvas id="bg"></canvas>
 
+<style>
+header{text-align:center;margin:6px 0 12px;position:relative;z-index:1}
+h1{font:400 clamp(34px,8.5vw,78px)/1 Bungee,Impact,sans-serif;margin:0;letter-spacing:2px;color:#fff;
+  text-shadow:0 0 6px #fff,0 0 18px var(--mg),0 0 42px var(--mg),0 0 80px var(--mg);animation:flicker 6s infinite}
+h1 .w2{color:#fff;text-shadow:0 0 6px #fff,0 0 18px var(--cy),0 0 42px var(--cy),0 0 80px var(--cy)}
+h1 span.l{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s,filter .35s;will-change:transform}
+@keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}
+.tag{margin:10px 0 0;color:var(--mut);font-size:clamp(14px,3.4vw,17px);letter-spacing:.5px;min-height:1.5em}
+.tag b{color:var(--yl);font-weight:600}
+.tag .caret{display:inline-block;width:9px;height:1em;background:var(--cy);vertical-align:-2px;margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<header>
+  <h1 id="title"><span class="w1">HUSS</span> <span class="w2">HUSS</span> <span class="w1">HUSS</span></h1>
+  <p class="tag"><span id="type"></span><span class="caret"></span></p>
+</header>
+
+<style>
+.stage{position:relative;width:min(100%,780px);aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:#000;
+  border:1.5px solid rgba(34,243,255,.55);box-shadow:0 0 0 1px rgba(255,43,214,.25),0 0 30px rgba(34,243,255,.25),0 0 90px rgba(255,43,214,.18);transition:box-shadow .12s,border-color .12s;z-index:1}
+@media (max-aspect-ratio:1/1){.stage{aspect-ratio:3/4}}
+.stage.hit{border-color:var(--mg);box-shadow:0 0 0 2px var(--mg),0 0 50px var(--mg),0 0 120px rgba(255,43,214,.5)}
+.stage.shake{animation:shake .25s}
+@keyframes shake{20%{transform:translate(-8px,4px) rotate(-.6deg)}40%{transform:translate(7px,-5px) rotate(.6deg)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
+.stage.glitch video{animation:glitch .45s steps(2)}
+@keyframes glitch{0%{filter:none}20%{filter:hue-rotate(90deg) saturate(3);transform:scaleX(-1) translateX(6px)}40%{filter:hue-rotate(-60deg) contrast(1.6);transform:scaleX(-1) translateX(-8px)}60%{filter:invert(.15) saturate(4);transform:scaleX(-1) skewX(4deg)}100%{filter:none;transform:scaleX(-1)}}
+video,#skel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+video{filter:saturate(1.15) contrast(1.05)}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,0,30,.75))}
+.corner{position:absolute;width:26px;height:26px;border:2px solid var(--cy);pointer-events:none;filter:drop-shadow(0 0 4px var(--cy))}
+.c1{top:10px;left:10px;border-right:0;border-bottom:0}.c2{top:10px;right:10px;border-left:0;border-bottom:0}
+.c3{bottom:10px;left:10px;border-right:0;border-top:0}.c4{bottom:10px;right:10px;border-left:0;border-top:0}
+#tint{position:absolute;inset:0;background:radial-gradient(circle,transparent 35%,rgba(255,43,214,.55));opacity:0;transition:opacity .3s;pointer-events:none}
+#tint.on{opacity:1;transition:none}
+#big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(40px,11vw,104px)/.95 Bungee,Impact,sans-serif;color:#fff;
+  text-shadow:-4px 0 var(--mg),4px 0 var(--cy),0 0 30px var(--mg),0 0 60px var(--cy);opacity:0;pointer-events:none;text-align:center;padding:0 10px}
+#big.on{animation:pop .95s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.4) skewX(-12deg)}12%{opacity:1;transform:scale(1.18) skewX(6deg)}24%{transform:scale(.97) skewX(-2deg)}30%{text-shadow:6px 0 var(--mg),-6px 0 var(--cy),0 0 30px var(--mg)}80%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
+.hud{position:absolute;top:16px;left:44px;right:44px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font:700 13px "Chakra Petch";letter-spacing:2px;color:var(--cy);text-shadow:0 0 6px var(--cy)}
+.hud .v{display:block;font:400 clamp(26px,5vw,38px)/1 Bungee;color:#fff;letter-spacing:1px;text-shadow:0 0 8px var(--mg),0 0 22px var(--mg)}
+#combo{opacity:0;transition:opacity .2s;text-align:center}#combo .v{color:var(--yl);text-shadow:0 0 8px var(--or),0 0 24px var(--or)}
+#combo.on{opacity:1}
+#timerBox{text-align:right}
+#ball{position:absolute;right:22px;bottom:58px;width:54px;height:54px;pointer-events:none;filter:drop-shadow(0 0 10px var(--or))}
+#ball.bounce{animation:dribble .32s cubic-bezier(.3,0,.6,1)}
+@keyframes dribble{0%{transform:translateY(0)}45%{transform:translateY(34px) scale(1.12,.86)}55%{transform:translateY(34px) scale(1.12,.86)}100%{transform:translateY(0)}}
+#ballShadow{position:absolute;right:30px;bottom:46px;width:38px;height:8px;border-radius:50%;background:rgba(255,122,26,.35);filter:blur(3px);pointer-events:none}
+#status{position:absolute;left:44px;bottom:18px;font:600 13px "Chakra Petch";letter-spacing:.5px;background:rgba(7,4,15,.72);border:1px solid rgba(34,243,255,.4);color:var(--cy);padding:6px 12px;border-radius:8px;max-width:calc(100% - 140px);backdrop-filter:blur(6px)}
+#overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,4,15,.72);backdrop-filter:blur(4px);text-align:center;gap:10px;padding:20px}
+#overlay.on{display:flex}
+#overlay .n{font:400 clamp(80px,22vw,180px)/1 Bungee;color:#fff;text-shadow:0 0 10px var(--cy),0 0 40px var(--cy),0 0 90px var(--cy)}
+#overlay .t{font:400 clamp(22px,5vw,32px) Bungee;color:var(--yl);text-shadow:0 0 14px var(--or)}
+#overlay .s{color:var(--mut);letter-spacing:1px}
+</style>
 <div class="stage" id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="skel"></canvas>
+  <div class="vig"></div>
+  <div class="scan"></div>
   <canvas id="fx"></canvas>
   <div id="tint"></div>
-  <div class="hud"><span>Huss <b id="score">0</b></span><span id="combo">x3</span><span id="timer"></span></div>
+  <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+  <div class="hud">
+    <div>HUSS<span class="v" id="score">0</span></div>
+    <div id="combo">STREAK<span class="v" id="comboN">x0</span></div>
+    <div id="timerBox">TIME<span class="v" id="timer">--</span></div>
+  </div>
+  <div id="ballShadow"></div>
+  <svg id="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff7a1a" stroke="#2a0d00" stroke-width="4"/><path d="M4 50h92M50 4v92M17 18c18 16 18 48 0 64M83 18c-18 16-18 48 0 64" fill="none" stroke="#2a0d00" stroke-width="4"/></svg>
   <div id="big"></div>
   <div id="overlay"></div>
   <div id="status">Press start</div>
 </div>
 
+<style>
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:16px;width:min(100%,780px);position:relative;z-index:1}
+button,label.btn{font:700 15px "Chakra Petch",sans-serif;letter-spacing:1.5px;text-transform:uppercase;border-radius:10px;padding:12px 22px;min-height:48px;cursor:pointer;
+  background:rgba(20,14,40,.55);backdrop-filter:blur(10px);color:var(--ink);border:1.5px solid rgba(34,243,255,.6);box-shadow:inset 0 0 12px rgba(34,243,255,.15),0 0 14px rgba(34,243,255,.2);transition:transform .12s,box-shadow .2s,background .2s}
+button:hover,label.btn:hover{box-shadow:inset 0 0 16px rgba(34,243,255,.3),0 0 26px rgba(34,243,255,.55);transform:translateY(-1px)}
+button.main{border-color:var(--mg);background:linear-gradient(135deg,rgba(255,43,214,.85),rgba(140,40,255,.85));color:#fff;box-shadow:0 0 22px rgba(255,43,214,.55)}
+button.main:hover{box-shadow:0 0 36px rgba(255,43,214,.85)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,label.btn:focus-within{outline:2px solid var(--yl);outline-offset:3px}
+input[type=file]{display:none}
+.panel{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:center;margin-top:14px;padding:10px 18px;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);font-size:14px;color:var(--mut);position:relative;z-index:1}
+.panel b{color:var(--yl);font-family:Bungee;font-weight:400;text-shadow:0 0 8px var(--or)}
+input[type=range]{width:130px;accent-color:var(--mg)}
+input[type=checkbox]{accent-color:var(--cy)}
+.foot{margin-top:18px;font-size:12px;color:#5d587a;letter-spacing:1px;text-align:center;position:relative;z-index:1}
+</style>
 <div class="row">
-  <button id="start">Start camera</button>
-  <button id="game" class="ghost" disabled>Play 30s challenge</button>
-  <button id="test" class="ghost">Test sound</button>
-  <label class="btn ghost">Change sound<input type="file" id="file" accept="audio/*"></label>
+  <button id="start" class="main">Start camera</button>
+  <button id="game" disabled>30s challenge</button>
+  <button id="test">Test sound</button>
+  <label class="btn">Change sound<input type="file" id="file" accept="audio/*"></label>
 </div>
-<div class="row small">
-  <span>Best: <b id="best">0</b></span>
+<div class="panel">
+  <span>BEST <b id="best">0</b></span>
   <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
-  <label><input type="checkbox" id="showSkel" checked> skeleton</label>
+  <label><input type="checkbox" id="showSkel" checked> Skeleton</label>
 </div>
+<p class="foot">while they are out partying… you are hussing.</p>
 
-<!-- Pose model loads from jsDelivr, so this one file is the whole site -->
 <script>var MP = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/";</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+
+<!-- ============ BACKGROUND: night town + party windows + particles + black-hole cursor ============ -->
+<script>
+{
+const bg = document.getElementById("bg"), g = bg.getContext("2d");
+const fine = matchMedia("(pointer:fine)").matches;
+const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let W, H, D, city = [], dust = [];
+const mouse = { x: -9999, y: -9999, on: false, r: 0 };
+const COLS = ["#ff2bd6", "#22f3ff", "#ffe14a", "#9b5cff"];
+
+function build(){
+  D = Math.min(devicePixelRatio, 2); W = bg.width = innerWidth * D; H = bg.height = innerHeight * D;
+  // blocky town skyline along the bottom
+  city = []; let x = -20 * D;
+  while(x < W){
+    const w = (50 + Math.random() * 90) * D, h = (90 + Math.random() * 230) * D * (innerWidth < 600 ? .7 : 1);
+    const wins = [];
+    for(let wy = 14 * D; wy < h - 18 * D; wy += 20 * D)
+      for(let wx = 10 * D; wx < w - 14 * D; wx += 16 * D)
+        if(Math.random() < .55) wins.push({ x: wx, y: wy, c: COLS[Math.random() * 4 | 0], on: Math.random() < .5, t: Math.random() * 300 });
+    city.push({ x, w, h, wins }); x += w + (2 + Math.random() * 10) * D;
+  }
+  const n = fine ? 220 : 70;
+  dust = Array.from({ length: n }, () => spawn(true));
+}
+function spawn(any){
+  return { x: Math.random() * W, y: any ? Math.random() * H * .75 : (Math.random() < .5 ? -10 : Math.random() * H * .7),
+           vx: (Math.random() - .5) * .3 * D, vy: (Math.random() * .2 + .05) * D, s: (Math.random() * 1.8 + .4) * D, c: COLS[Math.random() * 4 | 0] };
+}
+addEventListener("resize", build); build();
+
+// party pulse: other code calls window.partyFlash() on a combo
+let flash = 0; window.partyFlash = () => { flash = 1; };
+
+if(fine){
+  document.body.classList.add("hole");
+  addEventListener("mousemove", e => { mouse.x = e.clientX * D; mouse.y = e.clientY * D; mouse.on = true; });
+  document.addEventListener("mouseleave", () => mouse.on = false);
+}
+
+// title letters break apart and fall into the hole
+const title = document.getElementById("title");
+for(const w of title.querySelectorAll(".w1,.w2")){ w.innerHTML = [...w.textContent].map(c => `<span class="l">${c}</span>`).join(""); }
+const letters = [...title.querySelectorAll(".l")];
+let seeds = letters.map(() => (Math.random() - .5));
+function pullLetters(){
+  if(!fine) return;
+  for(let i = 0; i < letters.length; i++){
+    const el = letters[i], r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = mouse.x / D - cx, dy = mouse.y / D - cy, d = Math.hypot(dx, dy), R = 190;
+    if(mouse.on && d < R){
+      const f = (1 - d / R);
+      el.style.transform = `translate(${dx * f * .55}px,${dy * f * .55}px) rotate(${seeds[i] * 140 * f}deg) scale(${1 - f * .75})`;
+      el.style.opacity = 1 - f * .6; el.style.filter = `blur(${f * 2}px)`;
+    } else if(el.style.transform){ el.style.transform = ""; el.style.opacity = ""; el.style.filter = ""; }
+  }
+}
+
+let t = 0;
+function frame(){
+  t++;
+  // sky
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#07040f"); sky.addColorStop(.6, "#14072b"); sky.addColorStop(1, "#2a0b3d");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // moon glow
+  const mg = g.createRadialGradient(W * .82, H * .16, 0, W * .82, H * .16, 160 * D);
+  mg.addColorStop(0, "rgba(255,43,214,.35)"); mg.addColorStop(1, "transparent"); g.fillStyle = mg; g.fillRect(0, 0, W, H);
+
+  // dust / particles + black hole gravity
+  mouse.r += ((mouse.on ? 1 : 0) - mouse.r) * .08;
+  for(const p of dust){
+    if(mouse.on && fine){
+      const dx = mouse.x - p.x, dy = mouse.y - p.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) + .01;
+      if(d < 260 * D){
+        const f = 900 * D * D / (d2 + 2000 * D);
+        p.vx += (dx / d) * f * .06 + (-dy / d) * f * .05;   // pull + swirl
+        p.vy += (dy / d) * f * .06 + (dx / d) * f * .05;
+      }
+      if(d < 14 * D){ Object.assign(p, spawn(false)); continue; }
+    }
+    p.vx *= .97; p.vy *= .97; p.vy += .004 * D;
+    p.x += p.vx + .1 * D; p.y += p.vy;
+    if(p.y > H * .8 || p.x < -20 || p.x > W + 20) Object.assign(p, spawn(false));
+    g.globalAlpha = .75; g.fillStyle = p.c; g.fillRect(p.x, p.y, p.s, p.s);
+  }
+  g.globalAlpha = 1;
+
+  // city
+  flash *= .93;
+  const base = H;
+  for(const b of city){
+    g.fillStyle = "#0b0618"; g.fillRect(b.x, base - b.h, b.w, b.h);
+    g.fillStyle = "rgba(255,43,214,.5)"; g.fillRect(b.x, base - b.h, b.w, 2 * D);
+    for(const w of b.wins){
+      if(!reduce && --w.t < 0){ w.on = Math.random() < .55; w.c = COLS[Math.random() * 4 | 0]; w.t = 20 + Math.random() * 120; }
+      const lit = w.on || flash > .3;
+      g.globalAlpha = lit ? .85 : .12; g.fillStyle = flash > .3 ? COLS[(t / 4 + w.x) % 4 | 0] : w.c;
+      g.fillRect(b.x + w.x, base - b.h + w.y, 8 * D, 10 * D);
+    }
+  }
+  g.globalAlpha = 1;
+  // street glow
+  const sg = g.createLinearGradient(0, H - 40 * D, 0, H);
+  sg.addColorStop(0, "transparent"); sg.addColorStop(1, `rgba(34,243,255,${.15 + flash * .4})`);
+  g.fillStyle = sg; g.fillRect(0, H - 40 * D, W, 40 * D);
+
+  // the black hole itself
+  if(fine && mouse.r > .02){
+    const R = 34 * D * mouse.r;
+    const ring = g.createRadialGradient(mouse.x, mouse.y, R * .55, mouse.x, mouse.y, R * 2.4);
+    ring.addColorStop(0, "rgba(0,0,0,1)"); ring.addColorStop(.28, "rgba(255,180,80,.9)"); ring.addColorStop(.42, "rgba(255,43,214,.55)");
+    ring.addColorStop(.7, "rgba(34,243,255,.12)"); ring.addColorStop(1, "transparent");
+    g.fillStyle = ring; g.beginPath(); g.arc(mouse.x, mouse.y, R * 2.4, 0, 7); g.fill();
+    g.save(); g.translate(mouse.x, mouse.y); g.rotate(t * .04); g.scale(1, .32);
+    g.strokeStyle = "rgba(255,210,120,.75)"; g.lineWidth = 3 * D; g.beginPath(); g.arc(0, 0, R * 1.6, 0, 7); g.stroke(); g.restore();
+    g.fillStyle = "#000"; g.beginPath(); g.arc(mouse.x, mouse.y, R * .62, 0, 7); g.fill();
+  }
+  pullLetters();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// typewriter tagline from the original clip
+const full = "in this town everybody goes out partying… except me. ";
+const el = document.getElementById("type");
+let ci = 0;
+function type(){
+  if(ci <= full.length){ el.textContent = full.slice(0, ci++); setTimeout(type, ci === 43 ? 500 : 42); }
+  else { el.innerHTML = full + "<b>huss. huss. huss.</b>"; }
+}
+type();
+}
+</script>
+
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -121,7 +308,7 @@ function swingFx(at, idx){
   pops.push({ x: at.x, y: at.y - 40 * d, t: 0, txt: WORDS[idx], rot: (Math.random() - .5) * .5 });
   for(let i = 0; i < 14; i++){
     const a = Math.random() * 6.28, v = (2 + Math.random() * 5) * d;
-    parts.push({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2 * d, life: 1, c: Math.random() < .5 ? "#ff6a1a" : "#ffd84a", r: (3 + Math.random() * 4) * d });
+    parts.push({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2 * d, life: 1, c: ["#22f3ff","#ff2bd6","#ffe14a"][Math.random()*3|0], r: (3 + Math.random() * 4) * d });
   }
   stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
   stage.classList.add("hit"); setTimeout(() => stage.classList.remove("hit"), 120);
@@ -131,10 +318,12 @@ function comboFx(n){
   big.textContent = n >= 6 ? "HUSS " + "x" + n + "!!" : "HUSS HUSS HUSS";
   big.classList.remove("on"); void big.offsetWidth; big.classList.add("on");
   const t = $("tint"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 60);
+  window.partyFlash && window.partyFlash();
+  stage.classList.remove("glitch"); void stage.offsetWidth; stage.classList.add("glitch");
   const d = devicePixelRatio;
   for(let i = 0; i < 60; i++){
     const a = Math.random() * 6.28, v = (4 + Math.random() * 10) * d;
-    parts.push({ x: fx.width / 2, y: fx.height / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4, c: ["#ff6a1a", "#ffd84a", "#fff"][i % 3], r: (3 + Math.random() * 6) * d });
+    parts.push({ x: fx.width / 2, y: fx.height / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4, c: ["#ff2bd6", "#22f3ff", "#ffe14a", "#fff"][i % 4], r: (3 + Math.random() * 6) * d });
   }
 }
 function drawFx(){
@@ -148,8 +337,11 @@ function drawFx(){
     const s = p.t < .2 ? .6 + p.t * 3 : 1.2;
     fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.scale(s, s);
     fctx.globalAlpha = Math.max(0, 1 - p.t); fctx.font = `${44 * d}px Anton, Impact, sans-serif`;
-    fctx.lineWidth = 8 * d; fctx.strokeStyle = "#000"; fctx.strokeText(p.txt, 0, 0);
-    fctx.fillStyle = "#ffd84a"; fctx.fillText(p.txt, 0, 0); fctx.restore(); }
+    fctx.font = `${40 * d}px Bungee, Impact, sans-serif`;
+    fctx.shadowColor = "#ff2bd6"; fctx.shadowBlur = 24 * d;
+    fctx.fillStyle = "#22f3ff"; fctx.fillText(p.txt, -3 * d, 0);
+    fctx.fillStyle = "#ff2bd6"; fctx.fillText(p.txt, 3 * d, 0);
+    fctx.shadowBlur = 0; fctx.fillStyle = "#fff"; fctx.fillText(p.txt, 0, 0); fctx.restore(); }
   pops = pops.filter(p => p.t < 1);
   fctx.globalAlpha = 1;
   requestAnimationFrame(drawFx);
@@ -170,7 +362,8 @@ function onSwing(now, at){
   const counting = !game || game.running;
   if(counting){ score += 1; if(streak % 3 === 0) score += 3; }   // combo bonus
   $("score").textContent = score;
-  const c = $("combo"); c.textContent = "x" + streak; c.classList.toggle("on", streak >= 2);
+  $("comboN").textContent = "x" + streak; $("combo").classList.toggle("on", streak >= 2);
+  const ball = $("ball"); ball.classList.remove("bounce"); void ball.offsetWidth; ball.classList.add("bounce");
   if(streak % 3 === 0) comboFx(streak);
 }
 setInterval(() => { if(performance.now() - lastSwingT > COMBO_GAP){ streak = 0; $("combo").classList.remove("on"); } }, 100);
@@ -225,7 +418,7 @@ $("game").onclick = () => {
     overlay(""); score = 0; $("score").textContent = 0; game.running = true; game.end = performance.now() + 30000;
     const t = setInterval(() => {
       const left = Math.max(0, game.end - performance.now());
-      $("timer").textContent = (left / 1000).toFixed(1) + "s";
+      $("timer").textContent = (left / 1000).toFixed(1);
       if(left <= 0){ clearInterval(t); finish(); }
     }, 100);
   };
@@ -236,7 +429,7 @@ function finish(){
   const nb = score > best;
   if(nb){ best = score; $("best").textContent = best; try { localStorage.setItem("huss-best", best); } catch {} }
   overlay(`<div class="t">${nb ? "NEW BEST!" : "TIME!"}</div><div class="n">${score}</div><div class="s">huss points · best ${best}</div><button id="again">Play again</button>`);
-  $("timer").textContent = "";
+  $("timer").textContent = "--";
   $("again").onclick = () => { overlay(""); game = null; $("game").disabled = false; $("game").click(); };
   setTimeout(() => { if(game && !game.running){ game = null; $("game").disabled = false; } }, 100);
 }
@@ -248,10 +441,11 @@ function drawSkel(lm){
   sctx.clearRect(0, 0, skel.width, skel.height);
   if(!lm || !$("showSkel").checked) return;
   const W = skel.width, H = skel.height;
-  sctx.lineWidth = 4; sctx.strokeStyle = "#ff6a1a"; sctx.fillStyle = "#fff";
+  sctx.lineWidth = 4; sctx.strokeStyle = "#22f3ff"; sctx.fillStyle = "#ff2bd6"; sctx.shadowColor = "#22f3ff"; sctx.shadowBlur = 12;
   for(const [a,b] of BONES){ sctx.beginPath(); sctx.moveTo(lm[a].x*W, lm[a].y*H); sctx.lineTo(lm[b].x*W, lm[b].y*H); sctx.stroke(); }
   for(const i of [11,12,13,14,15,16]){ sctx.beginPath(); sctx.arc(lm[i].x*W, lm[i].y*H, i > 14 ? 10 : 6, 0, 7); sctx.fill(); }
 }
+
 
 // ================= START =================
 async function start(){
@@ -274,7 +468,7 @@ async function start(){
     pose.setOptions({ modelComplexity: 0, smoothLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
     pose.onResults(r => { const lm = r.poseLandmarks; drawSkel(lm); if(lm) detect(lm, performance.now()); else status("No one in frame"); });
     await pose.initialize();
-    $("start").textContent = "Running"; $("game").disabled = false;
+    $("start").textContent = "● Live"; $("game").disabled = false;
     status("Step back so your upper body is visible");
     let busy = false;
     const loop = async () => {
@@ -287,6 +481,7 @@ async function start(){
     status("Pose model failed to load: " + (err?.message || err));
   }
 }
+
 $("start").onclick = start;
 }
 </script>
