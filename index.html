@@ -11,8 +11,13 @@
 html,body{overscroll-behavior:none}
 html,body{height:100%;overflow:hidden}
 body{margin:0;background:#000;color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;height:100vh;height:100dvh}
-#world{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:10px 12px;gap:10px;isolation:isolate;-webkit-mask-composite:source-in;mask-composite:intersect}
+#world{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:10px 12px;gap:10px;isolation:isolate}
 #dustfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+#lens{position:fixed;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;pointer-events:none;z-index:49;opacity:0;
+  backdrop-filter:saturate(2.4) contrast(1.45) brightness(1.15) hue-rotate(var(--h,0deg));-webkit-backdrop-filter:saturate(2.4) contrast(1.45) brightness(1.15) hue-rotate(var(--h,0deg));
+  box-shadow:inset 4px 0 0 rgba(34,243,255,.55),inset -4px 0 0 rgba(255,122,0,.55),0 0 18px rgba(34,243,255,.25);
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);overflow:hidden}
+#lens i{position:absolute;left:-10%;width:120%;height:3px;opacity:.85;mix-blend-mode:screen}
 #bg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -135,6 +140,7 @@ input[type=checkbox]{accent-color:var(--cy)}
 
 </main>
 <canvas id="dustfx"></canvas>
+<div id="lens"><i></i><i></i><i></i></div>
 
 <script>var MP = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/";</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
@@ -201,8 +207,16 @@ function frame(){
     g.fillStyle = "rgba(255,122,0,.5)"; g.fillRect(b.x, base - b.h, b.w, 2 * D);
     for(const w of b.wins){
       if(!reduce && --w.t < 0){ w.on = Math.random() < .55; w.c = COLS[Math.random() * 4 | 0]; w.t = 20 + Math.random() * 120; }
-      const lit = w.on || flash > .3;
-      g.globalAlpha = lit ? .85 : .12; g.fillStyle = flash > .3 ? COLS[(t / 4 + w.x) % 4 | 0] : w.c;
+      const ce = window.cursorEnergy;
+      let near = 0;
+      if(ce && ce.e > .02){
+        const dx = (b.x + w.x) / D - ce.x, dy = (base - b.h + w.y) / D - ce.y, d = Math.hypot(dx, dy);
+        if(d < 160) near = (1 - d / 160) * ce.e;
+      }
+      const party = near > .05 && Math.random() < .5 + near * .5;
+      const lit = w.on || flash > .3 || party;
+      g.globalAlpha = party ? Math.min(1, .6 + near) : lit ? .85 : .12;
+      g.fillStyle = flash > .3 || party ? COLS[(t / 3 + w.x + w.y) % 4 | 0] : w.c;
       g.fillRect(b.x + w.x, base - b.h + w.y, 8 * D, 10 * D);
     }
   }
@@ -473,96 +487,64 @@ async function start(){
 $("start").onclick = start;
 }
 </script>
-<!-- ============ DISINTEGRATION CURSOR (PC only) ============
-  Everything near the cursor crumbles: a mask eats holes in the whole page (town, title, buttons, live camera)
-  along the cursor's trail, while dust flies off in the colours of whatever was there. Holes heal behind you. -->
+<!-- ============ CURSOR FX (PC only): glitch lens + neon trail; party windows live in the background script ============
+  Everything reacts only while the mouse MOVES and fades ~0.5 s after it stops. -->
 <script>
 {
 if(matchMedia("(pointer:fine)").matches && !matchMedia("(prefers-reduced-motion:reduce)").matches){
-  const world = document.getElementById("world"), cv = document.getElementById("dustfx"), c = cv.getContext("2d");
-  const bg = document.getElementById("bg"), bgc = bg.getContext("2d", { willReadFrequently: true });
-  const video = document.getElementById("video");
-  const snap = document.createElement("canvas"); snap.width = 96; snap.height = 72;
-  const sc = snap.getContext("2d", { willReadFrequently: true });
-  let D = 1, trail = [], dust = [], mx = -1, my = -1, inside = false, frameN = 0, vidPix = null;
-  const R = 46, GROW = 160, HOLD = 650, HEAL = 900, MAXDUST = 1400;
-
+  const cv = document.getElementById("dustfx"), c = cv.getContext("2d"), lens = document.getElementById("lens");
+  const bars = [...lens.querySelectorAll("i")];
+  let D = 1, pts = [], energy = 0, lx = 0, ly = 0, lastMove = 0, speed = 0;
   const size = () => { D = Math.min(devicePixelRatio, 2); cv.width = innerWidth * D; cv.height = innerHeight * D; };
   addEventListener("resize", size); size();
-
   addEventListener("mousemove", e => {
-    mx = e.clientX; my = e.clientY; inside = true;
-    const last = trail[trail.length - 1], now = performance.now();
-    if(!last || Math.hypot(mx - last.x, my - last.y) > 14) trail.push({ x: mx, y: my, born: now, r: 0, seed: Math.random() * 6.28 });
-    else last.born = Math.min(last.born, now - GROW), last.touch = now;
-    if(trail.length > 28) trail.shift();
+    const now = performance.now(), dx = e.clientX - lx, dy = e.clientY - ly;
+    speed = speed * .7 + Math.hypot(dx, dy) * .3;
+    lx = e.clientX; ly = e.clientY; lastMove = now;
+    pts.push({ x: lx, y: ly, t: now });
   });
-  document.addEventListener("mouseleave", () => inside = false);
-
-  // colour of whatever is under a screen point: the camera picture if over the video, else the background
-  const stage = document.getElementById("stage");
-  function colourAt(x, y){
-    const r = stage.getBoundingClientRect();
-    if(vidPix && x > r.left && x < r.right && y > r.top && y < r.bottom){
-      const u = 1 - (x - r.left) / r.width, v = (y - r.top) / r.height;            // video is mirrored
-      const i = ((Math.min(71, v * 72 | 0) * 96) + Math.min(95, u * 96 | 0)) * 4;
-      return `rgb(${vidPix[i]},${vidPix[i+1]},${vidPix[i+2]})`;
-    }
-    const el = document.elementFromPoint(x, y);
-    if(el && el !== bg && el !== world && Math.random() < .55){
-      const cs = getComputedStyle(el);
-      const col = Math.random() < .5 ? cs.color : cs.borderTopColor;
-      if(col && !/rgba\(0, 0, 0, 0\)/.test(col)) return col;
-    }
-    const p = bgc.getImageData(Math.max(0, x * D | 0), Math.max(0, y * D | 0), 1, 1).data;
-    return `rgb(${p[0] + 20},${p[1] + 20},${p[2] + 30})`;
-  }
-
-  function radius(p, now){
-    const a = now - (p.touch || p.born);
-    const grow = Math.min(1, (now - p.born) / GROW);
-    const heal = a < HOLD ? 1 : Math.max(0, 1 - (a - HOLD) / HEAL);
-    return R * grow * heal * (0.85 + 0.15 * Math.sin(now / 90 + p.seed));
-  }
+  document.addEventListener("mouseleave", () => lastMove = 0);
 
   function tick(){
-    const now = performance.now(); frameN++;
-    if(frameN % 4 === 0 && video.readyState >= 2 && video.videoWidth){ sc.drawImage(video, 0, 0, 96, 72); vidPix = sc.getImageData(0, 0, 96, 72).data; }
+    const now = performance.now();
+    const moving = now - lastMove < 80;
+    energy += ((moving ? Math.min(1, .35 + speed / 25) : 0) - energy) * (moving ? .25 : .12);   // fades ~0.5 s after stopping
+    if(!moving) speed *= .85;
 
-    // keep the spot under a resting cursor open
-    if(inside && trail.length){ const l = trail[trail.length - 1]; if(Math.hypot(mx - l.x, my - l.y) < 14) l.touch = now; }
-
-    // eat holes in the page
-    for(const p of trail) p.r = radius(p, now);
-    trail = trail.filter(p => p.r > 0.5 || now - p.born < GROW);
-    if(trail.length){
-      const m = trail.map(p => `radial-gradient(circle ${p.r.toFixed(1)}px at ${p.x}px ${p.y}px, transparent 0, transparent 62%, rgba(0,0,0,.55) 82%, #000 100%)`).join(",");
-      world.style.webkitMaskImage = world.style.maskImage = m;
-    } else if(world.style.maskImage){ world.style.webkitMaskImage = world.style.maskImage = ""; }
-
-    // crumble: dust breaks off the edges of fresh holes and blows away
-    for(const p of trail){
-      if(p.r < 6) continue;
-      const fresh = now - (p.touch || p.born) < HOLD;
-      const n = fresh ? 7 : 1;
-      for(let k = 0; k < n && dust.length < MAXDUST; k++){
-        const a = Math.random() * 6.28, rr = p.r * (0.55 + Math.random() * 0.5);
-        const x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr;
-        dust.push({ x, y, vx: (0.6 + Math.random() * 1.8) + Math.cos(a) * .6, vy: -(0.3 + Math.random() * 1.2) + Math.sin(a) * .5,
-                    s: 1 + Math.random() * 2.6, life: 1, decay: .008 + Math.random() * .014, col: colourAt(x, y), spin: Math.random() * 6.28 });
+    // --- glitch lens ---
+    if(energy > .02){
+      const j = energy * 3;
+      lens.style.opacity = energy.toFixed(2);
+      lens.style.transform = `translate(${lx + (Math.random() - .5) * j}px,${ly + (Math.random() - .5) * j}px) scale(${.75 + energy * .35})`;
+      lens.style.setProperty("--h", ((Math.random() < .15 ? 60 : 0) + Math.sin(now / 120) * 25 * energy).toFixed(0) + "deg");
+      for(const b of bars){
+        if(Math.random() < .25){
+          b.style.top = (Math.random() * 100) + "%";
+          b.style.transform = `translateX(${(Math.random() - .5) * 18 * energy}px)`;
+          b.style.background = Math.random() < .5 ? "#22f3ff" : "#ff7a00";
+          b.style.height = (1 + Math.random() * 4) + "px";
+        }
       }
-    }
+    } else if(lens.style.opacity !== "0"){ lens.style.opacity = "0"; }
+
+    // --- neon trail (last ~260 ms of movement) ---
+    pts = pts.filter(p => now - p.t < 260);
     c.clearRect(0, 0, cv.width, cv.height);
-    for(const d of dust){
-      d.vx += .03 + Math.sin((d.y + now / 9) / 40) * .02;   // wind to the right, a bit of swirl
-      d.vy -= .012; d.x += d.vx; d.y += d.vy; d.life -= d.decay; d.spin += .1;
-      c.globalAlpha = Math.max(0, d.life);
-      c.fillStyle = d.col;
-      const sz = d.s * D * (0.4 + d.life * 0.6);
-      c.fillRect(d.x * D, d.y * D, sz, sz * (0.6 + 0.4 * Math.abs(Math.sin(d.spin))));
+    if(pts.length > 1){
+      c.lineCap = "round"; c.lineJoin = "round";
+      for(let pass = 0; pass < 2; pass++){
+        for(let i = 1; i < pts.length; i++){
+          const a = pts[i - 1], b = pts[i], f = 1 - (now - b.t) / 260;          // newer = thicker, brighter
+          c.strokeStyle = pass ? `rgba(255,255,255,${.85 * f})` : (i / pts.length > .5 ? `rgba(34,243,255,${.7 * f})` : `rgba(255,122,0,${.7 * f})`);
+          c.lineWidth = (pass ? 1.6 : 6) * f * D;
+          c.shadowColor = pass ? "transparent" : (i / pts.length > .5 ? "#22f3ff" : "#ff7a00");
+          c.shadowBlur = pass ? 0 : 16 * D;
+          c.beginPath(); c.moveTo(a.x * D, a.y * D); c.lineTo(b.x * D, b.y * D); c.stroke();
+        }
+      }
+      c.shadowBlur = 0;
     }
-    c.globalAlpha = 1;
-    dust = dust.filter(d => d.life > 0);
+    window.cursorEnergy = { x: lx, y: ly, e: energy };    // the background town reads this for party windows
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
