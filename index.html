@@ -206,17 +206,21 @@ function frame(){
     g.fillStyle = "#070b14"; g.fillRect(b.x, base - b.h, b.w, b.h);
     g.fillStyle = "rgba(255,122,0,.5)"; g.fillRect(b.x, base - b.h, b.w, 2 * D);
     for(const w of b.wins){
-      if(!reduce && --w.t < 0){ w.on = Math.random() < .55; w.c = COLS[Math.random() * 4 | 0]; w.t = 20 + Math.random() * 120; }
       const ce = window.cursorEnergy;
       let near = 0;
       if(ce && ce.e > .02){
         const dx = (b.x + w.x) / D - ce.x, dy = (base - b.h + w.y) / D - ce.y, d = Math.hypot(dx, dy);
-        if(d < 160) near = (1 - d / 160) * ce.e;
+        if(d < 190) near = Math.min(1, (1 - d / 190) * 1.6) * ce.e;
       }
-      const party = near > .05 && Math.random() < .5 + near * .5;
-      const lit = w.on || flash > .3 || party;
-      g.globalAlpha = party ? Math.min(1, .6 + near) : lit ? .85 : .12;
-      g.fillStyle = flash > .3 || party ? COLS[(t / 3 + w.x + w.y) % 4 | 0] : w.c;
+      // windows are steady on their own; only near the cursor do they party (flicker + colour change)
+      if(near > .05 && !reduce){
+        if(w.t > 6) w.t = Math.random() * 3;                      // react right away when the cursor arrives
+        if(--w.t < 0){ w.p = Math.random() < .8; w.pc = COLS[Math.random() * 4 | 0]; w.t = 2 + Math.random() * 5; }
+      } else if(w.t < 6) w.t = 50;
+      const party = near > .05 && w.p;
+      const lit = w.on || flash > .3;
+      g.globalAlpha = party ? Math.min(1, .8 + near) : (near > .05 && !w.p) ? .15 : lit ? .5 : .1;
+      g.fillStyle = flash > .3 ? COLS[(t / 3 + w.x + w.y) % 4 | 0] : party ? w.pc : w.c;
       g.fillRect(b.x + w.x, base - b.h + w.y, 8 * D, 10 * D);
     }
   }
