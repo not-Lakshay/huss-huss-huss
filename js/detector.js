@@ -1,0 +1,59 @@
+// ================= SWING DETECTION =================
+// Average wrist x in shoulder-widths. A swing = arms reach a turning point after travelling far enough.
+// Fires at the turn itself (with a tiny return threshold), so the sound lands on the beat.
+// How it measures:
+//  - each wrist is measured RELATIVE TO THE CHEST CENTRE (midpoint of the shoulders), not the camera frame,
+//    so twisting your torso or shifting your body doesn't fake or cancel a swing
+//  - distances are divided by your BODY SIZE (largest shoulder width seen recently), not this frame's
+//    shoulder width, which shrinks whenever you twist
+//  - fast arms blur and lose confidence for a frame or two: we keep the last good value instead of resetting
+//  - a swing counts when the arms turn around after travelling far enough, with both arms going the same way
+let smooth = null, sL = null, sR = null, dir = 0, extreme = null, lastTurn = null;
+let bodyScale = 0, lastSeen = 0, lastL = null, lastR = null;
+function resetTracker(){ smooth = sL = sR = extreme = lastTurn = null; dir = 0; }
+function detect(lm, now){
+  const ls = lm[11], rs = lm[12];
+  if(ls.visibility < .4 || rs.visibility < .4){ status("Get your shoulders in frame"); if(now - lastSeen > 500) resetTracker(); return; }
+  const sw = Math.hypot(ls.x - rs.x, ls.y - rs.y);
+  bodyScale = Math.max(bodyScale * 0.997, sw, 0.08);           // slowly forgets, never shrinks with a twist
+  const cx = (ls.x + rs.x) / 2;
+
+  // wrists: use them if reasonably confident, otherwise hold the last good value briefly
+  const lw = lm[15], rw = lm[16];
+  let l = lw.visibility > .3 ? (lw.x - cx) / bodyScale : null;
+  let r = rw.visibility > .3 ? (rw.x - cx) / bodyScale : null;
+  if(l !== null) lastL = { v: l, t: now }; else if(lastL && now - lastL.t < 350) l = lastL.v;
+  if(r !== null) lastR = { v: r, t: now }; else if(lastR && now - lastR.t < 350) r = lastR.v;
+  if(l === null || r === null){ status("Show BOTH arms (step back a bit)"); if(now - lastSeen > 500) resetTracker(); return; }
+  lastSeen = now;
+  status("Tracking ✓  swing left ↔ right");
+
+  const a = 0.7;
+  sL = sL === null ? l : sL * (1 - a) + l * a;
+  sR = sR === null ? r : sR * (1 - a) + r * a;
+  smooth = (sL + sR) / 2;
+  meter(smooth);
+  const minSwing = 1.0 - $("sens").value * 0.07;                // ~0.93 strict .. ~0.3 loose (in body widths)
+  const back = minSwing * 0.18;                                    // how far back counts as "turned"
+
+  if(extreme === null){ extreme = { m: smooth, l: sL, r: sR }; lastTurn = { ...extreme }; return; }
+  if(dir === 0){ if(Math.abs(smooth - extreme.m) > back){ dir = Math.sign(smooth - extreme.m); extreme = { m: smooth, l: sL, r: sR }; } return; }
+  if((dir > 0 && smooth > extreme.m) || (dir < 0 && smooth < extreme.m)){ extreme = { m: smooth, l: sL, r: sR }; return; }
+  if(Math.abs(smooth - extreme.m) < back) return;
+
+  // turned around: real swing = far enough overall, and both arms went the same way
+  const dm = extreme.m - lastTurn.m, dl = extreme.l - lastTurn.l, dr = extreme.r - lastTurn.r;
+  const sameWay = Math.sign(dl) === Math.sign(dm) && Math.sign(dr) === Math.sign(dm)
+               && Math.abs(dl) >= minSwing * 0.35 && Math.abs(dr) >= minSwing * 0.35;
+  const counted = Math.abs(dm) >= minSwing && sameWay;
+  if(counted) onSwing(now, toScreen({ x: (lw.x + rw.x) / 2, y: (lw.y + rw.y) / 2 }));
+  if(Math.abs(dm) > minSwing * 0.3) tuneInfo(Math.abs(dm), minSwing, counted, sameWay);
+  lastTurn = extreme; dir = -dir; extreme = { m: smooth, l: sL, r: sR };
+}
+
+// live arm meter: shows where the tracker thinks your arms are (mirrored to match the video)
+function meter(m){
+  const el = document.getElementById("meterDot"); if(!el) return;
+  const pct = Math.max(0, Math.min(100, 50 - m * 30));
+  el.style.left = pct + "%";
+}
