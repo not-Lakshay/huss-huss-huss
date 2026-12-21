@@ -32,16 +32,17 @@ function makeDetector(sensitivity = 6){
 const P = (x, visibility = 1, y = 0.5) => ({ x, y, visibility });
 
 // Runs `seconds` of movement. frame(t, i) returns wrist/shoulder x positions (+ optional visibility).
-function run(frame, { seconds = 3, sensitivity = 6 } = {}){
+function run(frame, { seconds = 3, sensitivity = 6, fps = 30 } = {}){
   const d = makeDetector(sensitivity);
-  const n = Math.round(seconds * 30);
+  const n = Math.round(seconds * fps);
   for(let i = 0; i < n; i++){
-    const o = frame(i / 30, i);
+    const o = frame(i / fps, i);
     const lm = {
       11: P(o.ls ?? 0.4), 12: P(o.rs ?? 0.6),
-      15: P(o.l, o.lv ?? 1), 16: P(o.r, o.rv ?? 1),
+      15: P(o.l, o.lv ?? 1, o.wy ?? 0.5), 16: P(o.r, o.rv ?? 1, o.wy ?? 0.5),
+      ...(o.hips ? { 23: P(0.42, 1, o.hips), 24: P(0.58, 1, o.hips) } : {}),
     };
-    d.detect(lm, i * 33);
+    d.detect(lm, i * (1000 / fps));
   }
   return d.hits;
 }
@@ -107,4 +108,31 @@ test("small swings count on high sensitivity but not on low", () => {
   const small = t => ({ l: 0.35 + swing(t) * 0.45, r: 0.65 + swing(t) * 0.45 });
   assert.ok(run(small, { sensitivity: 10 }) >= 6, "should count at sensitivity 10");
   assert.equal(run(small, { sensitivity: 1 }), 0, "should not count at sensitivity 1");
+});
+
+test("still counts at a phone's slower tracking rate (15 and 10 per second)", () => {
+  const f = t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t) });
+  const at15 = run(f, { fps: 15 }), at10 = run(f, { fps: 10 });
+  assert.ok(at15 >= 7 && at15 <= 9, `15 fps: got ${at15}`);
+  assert.ok(at10 >= 6 && at10 <= 9, `10 fps: got ${at10}`);
+});
+
+test("ignores swinging with the arms hanging down (hands at hip level)", () => {
+  const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t), wy: 0.85 }));
+  assert.equal(hits, 0);
+});
+
+test("ignores it with arms down even when the hips are visible", () => {
+  const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t), wy: 0.88, hips: 0.9 }));
+  assert.equal(hits, 0);
+});
+
+test("counts with hands raised to chest height when the hips are visible", () => {
+  const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t), wy: 0.6, hips: 0.9 }));
+  assert.ok(hits >= 7 && hits <= 9, `got ${hits}`);
+});
+
+test("stops counting the moment the hands drop, and resumes when raised", () => {
+  const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t), wy: t < 1.5 ? 0.5 : 0.85 }));
+  assert.ok(hits >= 3 && hits <= 5, `only the first 1.5 s should count, got ${hits}`);
 });
