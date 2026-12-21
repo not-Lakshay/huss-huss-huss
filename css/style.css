@@ -102,3 +102,20 @@ display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:cen
 input[type=range]{width:130px;accent-color:var(--mg)}
 input[type=checkbox]{accent-color:var(--cy)}
 .foot{margin-top:18px;font-size:12px;color:#566175;letter-spacing:1px;text-align:center;position:relative;z-index:1}
+
+/* ---------- Lite mode (phones / low-end machines; set by js/background.js) ----------
+   Glass blur, blended scanlines, video colour filters and stacked glow shadows look nice
+   but are expensive to composite on mobile GPUs, so they're swapped for flat equivalents. */
+.lite *, .lite *::before, .lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lite .scan{display:none}
+.lite video{filter:none}
+.lite h1{animation:none;text-shadow:0 0 6px #fff,0 0 16px var(--mg)}
+.lite h1 .w2{text-shadow:0 0 6px #fff,0 0 16px var(--cy)}
+.lite .corner,.lite #ball,.lite #demo g{filter:none!important}
+.lite .stage{box-shadow:0 0 18px rgba(34,243,255,.25)}
+.lite .stage.hit{box-shadow:0 0 0 2px var(--mg),0 0 30px var(--mg)}
+.lite button,.lite label.btn{background:rgba(12,18,30,.92);box-shadow:none}
+.lite button.main{box-shadow:none;background:linear-gradient(135deg,#ff7a00,#ff3d00);border-color:#ff7a00;color:#fff}
+.lite .panel{background:rgba(8,12,22,.97)!important}
+.lite #status,.lite #overlay{background:rgba(5,7,12,.88)}
+@media (max-width:600px){#meter{bottom:58px;width:min(56%,260px)}}
