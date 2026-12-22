@@ -4,4 +4,5 @@ const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/";   // 
 const $ = id => document.getElementById(id);
 const video = $("video"), skel = $("skel"), sctx = skel.getContext("2d");
 const fx = $("fx"), fctx = fx.getContext("2d"), stage = $("stage");
-const status = t => $("status").textContent = t;
+const status = t => { if($("status").textContent !== t) $("status").textContent = t; };   // "" hides it
+const setState = s => document.body.dataset.state = s;                        // idle | loading | live

@@ -18,5 +18,7 @@ function playAll(){                        // all three, for the test button
   if(!buf) return;
   const s = audio().createBufferSource(); s.buffer = buf; s.connect(audio().destination); s.start(); next = 0;
 }
-$("file").onchange = async e => { const f = e.target.files[0]; if(f) await loadSound(await f.arrayBuffer(), true); };
+$("file").onchange = async e => { const f = e.target.files[0]; if(!f) return;
+  try { await loadSound(await f.arrayBuffer(), true); playOne(); }
+  catch { $("tune").textContent = "Couldn't read that file: try an mp3 or wav"; } };
 $("test").onclick = () => { audio().resume(); playAll(); };

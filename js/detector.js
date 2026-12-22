@@ -4,20 +4,24 @@
 // How it measures:
 //  - each wrist is measured RELATIVE TO THE CHEST CENTRE (midpoint of the shoulders), not the camera frame,
 //    so twisting your torso or shifting your body doesn't fake or cancel a swing
-//  - distances are divided by your BODY SIZE (largest shoulder width seen recently), not this frame's
+//  - distances are divided by your BODY SIZE (largest shoulder width in the last 2 seconds), not this frame's
 //    shoulder width, which shrinks whenever you twist
 //  - fast arms blur and lose confidence for a frame or two: we keep the last good value instead of resetting
 //  - both hands must be raised to about chest height; swinging with arms hanging down is ignored
 //  - a swing counts when the arms turn around after travelling far enough, with both arms going the same way
+const SCALE_MS = 2000;   // short enough that stepping back from the camera is picked up quickly
 let smooth = null, sL = null, sR = null, dir = 0, extreme = null, lastTurn = null;
-let bodyScale = 0, lastSeen = 0, lastL = null, lastR = null;
+let widths = [], bodyScale = 0, lastSeen = 0, lastL = null, lastR = null;
 let handsLineY = null, upL = false, upR = false, handsUp = false;   // read by effects.js to draw the guide line
-function resetTracker(){ smooth = sL = sR = extreme = lastTurn = null; dir = 0; }
+function resetTracker(){ smooth = sL = sR = extreme = lastTurn = null; dir = 0; }              // forget the current swing
+function newSession(){ resetTracker(); lastL = lastR = handsLineY = null; widths = []; upL = upR = handsUp = false; }   // forget the person too
 function detect(lm, now){
   const ls = lm[11], rs = lm[12];
-  if(ls.visibility < .4 || rs.visibility < .4){ status("Get your shoulders in frame"); if(now - lastSeen > 500) resetTracker(); return; }
+  if(ls.visibility < .4 || rs.visibility < .4){ status("Step back so I can see your shoulders"); if(now - lastSeen > 500) resetTracker(); return; }
   const sw = Math.hypot(ls.x - rs.x, ls.y - rs.y);
-  bodyScale = Math.max(bodyScale * 0.997, sw, 0.08);           // slowly forgets, never shrinks with a twist
+  widths.push({ v: sw, t: now });
+  while(now - widths[0].t > SCALE_MS) widths.shift();
+  bodyScale = Math.max(0.08, ...widths.map(w => w.v));          // covers a whole swing, so a twist never shrinks it
   const cx = (ls.x + rs.x) / 2;
 
   // Hands must be UP (about chest height or higher). Swinging with arms hanging down doesn't count.
@@ -36,14 +40,14 @@ function detect(lm, now){
   let r = rw.visibility > .3 ? (rw.x - cx) / bodyScale : null;
   if(l !== null) lastL = { v: l, t: now }; else if(lastL && now - lastL.t < 350) l = lastL.v;
   if(r !== null) lastR = { v: r, t: now }; else if(lastR && now - lastR.t < 350) r = lastR.v;
-  if(l === null || r === null){ status("Show BOTH arms (step back a bit)"); if(now - lastSeen > 500) resetTracker(); return; }
+  if(l === null || r === null){ status("Step back so I can see both arms"); if(now - lastSeen > 500) resetTracker(); return; }
   lastSeen = now;
   // up/down per hand, holding the last answer briefly through blurry frames like the x positions
   if(lw.visibility > .3) upL = lw.y < handsLineY;
   if(rw.visibility > .3) upR = rw.y < handsLineY;
   handsUp = upL && upR;
-  if(!handsUp){ status("Raise BOTH hands to chest height ↑"); resetTracker(); return; }
-  status("Hands up ✓  now swing left ↔ right");
+  if(!handsUp){ status("Raise both hands above the line"); resetTracker(); return; }
+  status("");
 
   const a = 0.7;
   sL = sL === null ? l : sL * (1 - a) + l * a;

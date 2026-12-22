@@ -1,16 +1,15 @@
 // ================= GAME STATE =================
 let score = 0, streak = 0, lastSwingT = 0, game = null;
 let best = 0; try { best = +localStorage.getItem("huss-best") || 0; } catch {}
-$("best").textContent = best;
 const COMBO_GAP = 650;   // ms: swings closer than this keep the streak going
 
 function onSwing(now, at){
+  if(game?.phase === "results") return;                // results are showing: nothing counts or plays
   streak = now - lastSwingT < COMBO_GAP ? streak + 1 : 1;
   lastSwingT = now;
   playOne();
   swingFx(at, (streak - 1) % 3);
-  const counting = !game || game.running;
-  if(counting){ score += 1; if(streak % 3 === 0) score += 3; }   // combo bonus
+  if(game?.phase !== "countdown"){ score += 1; if(streak % 3 === 0) score += 3; }   // combo bonus
   $("score").textContent = score;
   $("comboN").textContent = "x" + streak; $("combo").classList.toggle("on", streak >= 2);
   const ball = $("ball"); ball.classList.remove("bounce"); void ball.offsetWidth; ball.classList.add("bounce");
@@ -19,32 +18,46 @@ function onSwing(now, at){
 setInterval(() => { if(performance.now() - lastSwingT > COMBO_GAP){ streak = 0; $("combo").classList.remove("on"); } }, 100);
 
 // ================= 30s CHALLENGE =================
+// game is null in free play; otherwise phase is "countdown" → "running" → "results"
 function overlay(html){ const o = $("overlay"); o.innerHTML = html; o.classList.toggle("on", !!html); }
-$("game").onclick = () => {
+function resetScore(){ score = streak = lastSwingT = 0; $("score").textContent = 0; $("combo").classList.remove("on"); }
+
+function startGame(){
   if(game) return;
   audio().resume();
-  game = { running: false }; $("game").disabled = true;
+  const g = game = { phase: "countdown", timer: 0 };
+  document.body.classList.add("playing");
   let n = 3;
   const tick = () => {
-    if(n > 0){ overlay(`<div class="n">${n}</div><div class="t">GET READY</div>`); n--; setTimeout(tick, 800); return; }
-    overlay(""); score = 0; $("score").textContent = 0; game.running = true; game.end = performance.now() + 30000;
-    const t = setInterval(() => {
-      const left = Math.max(0, game.end - performance.now());
-      $("timer").textContent = (left / 1000).toFixed(1);
-      if(left <= 0){ clearInterval(t); finish(); }
+    if(n > 0){ overlay(`<div class="n">${n}</div>`); n--; g.timer = setTimeout(tick, 800); return; }
+    overlay(""); resetScore(); g.phase = "running";
+    const end = performance.now() + 30000;
+    $("timer").textContent = 30;
+    g.timer = setInterval(() => {
+      const left = end - performance.now();
+      $("timer").textContent = Math.max(0, Math.ceil(left / 1000));
+      if(left <= 0) finish(g);
     }, 100);
   };
   tick();
-};
-function finish(){
-  game.running = false;
-  const nb = score > best;
-  if(nb){ best = score; $("best").textContent = best; try { localStorage.setItem("huss-best", best); } catch {} }
-  overlay(`<div class="t">${nb ? "NEW BEST!" : "TIME!"}</div><div class="n">${score}</div><div class="s">huss points · best ${best}</div><button id="again">Play again</button>`);
-  $("timer").textContent = "--";
-  $("again").onclick = () => { overlay(""); game = null; $("game").disabled = false; $("game").click(); };
-  setTimeout(() => { if(game && !game.running){ game = null; $("game").disabled = false; } }, 100);
 }
+function finish(g){
+  clearInterval(g.timer); g.phase = "results";       // swings stop counting here
+  const nb = score > best;
+  if(nb){ best = score; try { localStorage.setItem("huss-best", best); } catch {} }
+  $("timer").textContent = "";
+  overlay(`<div class="t">${nb ? "New best!" : "Time!"}</div><div class="n">${score}</div>${nb ? "" : `<div class="s">Your best is ${best}</div>`}<div class="btns"><button id="again" class="main">Play again</button><button id="close">Close</button></div>`);
+  $("again").onclick = () => { endGame(); startGame(); };
+  $("close").onclick = endGame;
+}
+function endGame(){                                    // back to free play, from any phase
+  if(!game) return;
+  clearTimeout(game.timer); clearInterval(game.timer); game = null;
+  document.body.classList.remove("playing");
+  overlay(""); $("timer").textContent = ""; resetScore();
+}
+$("game").onclick = startGame;
+document.addEventListener("keydown", e => { if(e.key === "Escape" && game?.phase === "results") endGame(); });
 
 // ================= SETTINGS =================
 $("gear").onclick = e => {

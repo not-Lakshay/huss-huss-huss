@@ -76,6 +76,14 @@ test("still counts when fast arms blur and wrists drop out for a frame", () => {
   assert.ok(hits >= 7 && hits <= 9, `got ${hits}`);
 });
 
+test("counts soon after stepping back from the camera", () => {
+  // 3 s right up close (wide shoulders, hands out of view), then further away and swinging
+  const hits = run(t => t < 3
+    ? { ls: 0.25, rs: 0.75, l: 0.1, r: 0.9, lv: 0, rv: 0 }
+    : { ls: 0.425, rs: 0.575, l: 0.39 + 0.75 * swing(t), r: 0.61 + 0.75 * swing(t) }, { seconds: 7 });
+  assert.ok(hits >= 4, `got ${hits}`);           // 4 s of swinging is ~12 swings; the first ~2 s may be missed
+});
+
 test("ignores the whole body swaying with arms resting", () => {
   const hits = run(t => {
     const k = 0.06 * Math.sin(t * 9.4);

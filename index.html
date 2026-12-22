@@ -2,73 +2,76 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huss Huss Huss</title>
-<link rel="stylesheet" href="css/style.css">
+<meta name="description" content="Swing your arms in front of your camera and it goes huss huss huss.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Huss Huss Huss">
+<meta property="og:description" content="Swing your arms in front of your camera and it goes huss huss huss.">
+<meta property="og:url" content="https://huzzer.vercel.app/">
+<meta property="og:image" content="https://huzzer.vercel.app/assets/screenshot.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<!-- data-state decides what is on screen: idle (welcome) → loading → live. See setState() in js/dom.js -->
+<body data-state="idle">
+<canvas id="bg" aria-hidden="true"></canvas>
 <main id="world">
-<canvas id="bg"></canvas>
 
 <header>
-  <h1 id="title"><span class="w1">HUSS</span> <span class="w2">HUSS</span> <span class="w1">HUSS</span></h1>
-  <p class="tag"><span id="type"></span><span class="caret"></span></p>
+  <h1>HUSS HUSS HUSS</h1>
+  <p class="tag">in this town everybody goes out partying… except me.</p>
 </header>
 
 <div class="wrap"><div class="stage" id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="skel"></canvas>
-  <div class="vig"></div>
-  <div class="scan"></div>
   <canvas id="fx"></canvas>
   <div id="tint"></div>
-  <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
-  <div class="hud">
-    <div>HUSS<span class="v" id="score">0</span></div>
-    <div id="combo">STREAK<span class="v" id="comboN">x0</span></div>
-    <div id="timerBox">TIME<span class="v" id="timer">--</span></div>
-  </div>
-  <div id="meter"><i></i><b id="meterDot"></b><span>L</span><span>R</span></div>
-  <div id="ballShadow"></div>
-  <svg id="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff7a1a" stroke="#2a0d00" stroke-width="4"/><path d="M4 50h92M50 4v92M17 18c18 16 18 48 0 64M83 18c-18 16-18 48 0 64" fill="none" stroke="#2a0d00" stroke-width="4"/></svg>
-  <div id="demo" aria-hidden="true">
-    <svg viewBox="0 0 200 200" width="180" height="180">
-      <g fill="none" stroke="#22f3ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #22f3ff)">
+
+  <div id="welcome">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="100" cy="42" r="18"/>
         <path d="M100 62v62M100 124l-22 48M100 124l22 48"/>
-        <path d="M30 88h140" stroke="#4dff9a" stroke-width="3" stroke-dasharray="8 7" style="filter:none"/><g class="arms"><path d="M72 76h56"/><path d="M72 76l-16 18 8-24M128 76l16 18-8-24"/><circle cx="64" cy="68" r="6" fill="#ff7a00" stroke="#ff7a00"/><circle cx="136" cy="68" r="6" fill="#ff7a00" stroke="#ff7a00"/></g>
+        <g class="arms"><path d="M72 76h56"/><path d="M72 76l-16 18 8-24M128 76l16 18-8-24"/><circle class="hand" cx="64" cy="68" r="6"/><circle class="hand" cx="136" cy="68" r="6"/></g>
       </g>
     </svg>
-    <p><b>Hands up</b> at chest height,<br>then swing <b>both arms</b> left ↔ right<br><span>each swing = one huss · arms down won't count</span></p>
+    <p>Hands up to your chest,<br>then swing both arms left and right</p>
+    <button id="start" class="main">Start camera</button>
   </div>
-  <div id="load"><span id="loadTxt">Loading pose model…</span><div class="bar"><i id="loadBar"></i></div></div>
+
+  <div class="hud">
+    <div><span class="v" id="score">0</span></div>
+    <div id="combo"><span class="v" id="comboN">x0</span></div>
+    <div id="timerBox"><span class="v" id="timer"></span></div>
+  </div>
+  <svg id="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff7a1a" stroke="#2a0d00" stroke-width="4"/><path d="M4 50h92M50 4v92M17 18c18 16 18 48 0 64M83 18c-18 16-18 48 0 64" fill="none" stroke="#2a0d00" stroke-width="4"/></svg>
+  <div id="load"><span id="loadTxt">Loading…</span><div class="bar"><i id="loadBar"></i></div></div>
   <div id="big"></div>
   <div id="overlay"></div>
-  <div id="status">Press start</div>
+  <div id="status" role="status"></div>
 </div></div>
 
+<p class="privacy">Your camera never leaves your device.</p>
 <div class="row">
-  <button id="start" class="main">Start camera</button>
-  <button id="game" disabled>30s challenge</button>
-  <span class="best">BEST <b id="best">0</b></span>
+  <button id="game">30s challenge</button>
+  <button id="stop">Stop camera</button>
   <button id="gear" class="icon" aria-label="Settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2.3-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></button>
 </div>
-<p class="privacy">🔒 Your camera never leaves your device. Nothing is recorded or uploaded.</p>
+
 <div class="panel" id="settings" hidden>
   <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
   <label><input type="checkbox" id="showSkel" checked> Skeleton</label>
   <button id="test" class="sm">Test sound</button>
   <label class="btn sm">Change sound<input type="file" id="file" accept="audio/*"></label>
-  <div class="tune" id="tune">Last swing: — · Swing to see how big your swings are</div>
+  <div id="meter" aria-hidden="true"><i></i><b id="meterDot"></b></div>
+  <div class="tune" id="tune">Swing to see how big your swings are</div>
 </div>
 
 </main>
-<canvas id="dustfx"></canvas>
-<div id="lens"><i></i><i></i><i></i></div>
 
-<!-- MediaPipe Pose (loaded from jsDelivr) -->
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script src="js/background.js"></script>
 <script src="js/dom.js"></script>
 <script src="js/audio.js"></script>
@@ -76,11 +79,7 @@
 <script src="js/game.js"></script>
 <script src="js/detector.js"></script>
 <script src="js/camera.js"></script>
-<script src="js/cursor.js"></script>
-
-<!-- ============ BACKGROUND: night town + party windows + floating dust ============ -->
-
-<!-- ============ CURSOR FX (PC only): glitch lens + neon trail; party windows live in the background script ============
-  Everything reacts only while the mouse MOVES and fades ~0.5 s after it stops. -->
+<!-- MediaPipe Pose (from jsDelivr). Last, so a slow CDN can't hold up the page's own buttons. -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 </body>
 </html>

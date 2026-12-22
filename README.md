@@ -6,7 +6,7 @@ Raise both hands to chest height, then every swing = one *huss*. Three fast swin
 
 ### ▶ [huzzer.vercel.app](https://huzzer.vercel.app)
 
-![Huss Huss Huss: a neon night-city page with a webcam box showing a stick figure swinging its arms](assets/screenshot.jpg)
+![Huss Huss Huss: a quiet night-city page with a stick figure swinging its arms and a Start camera button](assets/screenshot.jpg)
 
 <!-- DEMO GIF: record ~5 s of yourself hussing (Win+G on Windows), save as assets/demo.gif and uncomment:
 ![Demo](assets/demo.gif)
@@ -19,10 +19,9 @@ Raise both hands to chest height, then every swing = one *huss*. Three fast swin
 A fun take on the late-2026 *"In this town everybody goes out partying… except me"* meme, where a Roblox character dribbles a basketball and pants **"huss, huss, huss"**. Here *you* are the one hussing: swing both arms left ↔ right and the site breathes with you.
 
 - **Every swing plays one huss**, timed to the moment your arms turn around, so the sound lands on the beat
-- **Combos**: three quick swings in a row trigger a screen glitch and the whole town lights up
+- **Combos**: three quick swings in a row and the whole town lights up
 - **30-second challenge** with a best score saved in your browser
-- **Neon night-town theme** with the meme's own line typing out under the title
-- **PC cursor effects**: a glitch lens, a neon trail, and party windows that light up wherever you point
+- **Calm by default**: a quiet night town and one button; the score and controls appear once the camera is on
 - **Private by design**: the camera never leaves your device; nothing is recorded or uploaded
 
 ## How the swing detection works
@@ -45,10 +44,10 @@ The interesting part is what it measures against, because the obvious approaches
 
 | Problem | What went wrong | Fix |
 |---|---|---|
-| **Torso twist** | Measuring wrists against the camera frame: when you swing, your torso twists and your shoulders look narrower, which faked or cancelled swings | Wrists are measured **relative to the chest centre**, divided by your **body size** (the widest your shoulders have looked recently), so twisting doesn't shrink it |
+| **Torso twist** | Measuring wrists against the camera frame: when you swing, your torso twists and your shoulders look narrower, which faked or cancelled swings | Wrists are measured **relative to the chest centre**, divided by your **body size** (the widest your shoulders have looked in the last 2 seconds), so twisting doesn't shrink it |
 | **Clapping / arms in & out** | Using the midpoint of both hands: when one hand got hidden, the midpoint jumped and counted as a swing | Both wrists must **travel the same direction**, each far enough |
 | **Motion blur** | Fast arms make the model lose confidence for a frame, which reset the tracker mid-swing | The last good wrist position is held for up to 350 ms |
-| **Arms hanging down** | Swinging relaxed arms by your sides still moved the wrists left and right, so it counted | Both hands must be **raised to about chest height**: halfway down the torso, measured from the hips when visible or estimated from shoulder width. A dashed guide line shows where, and the hand dots turn green when high enough |
+| **Arms hanging down** | Swinging relaxed arms by your sides still moved the wrists left and right, so it counted | Both hands must be **raised to about chest height**: halfway down the torso, measured from the hips when visible or estimated from shoulder width. A dashed guide line shows where if your hands are too low, and the hand dots turn green when high enough |
 | **Jitter** | Tiny wobbles at the end of a swing counted as extra swings | A turn only counts after the arms come back a minimum distance (hysteresis) |
 
 A swing is counted at the **turning point** (when your arms reverse direction), not at the end of a gesture. That's why the sound feels instant instead of lagging behind.
@@ -57,17 +56,17 @@ A swing is counted at the **turning point** (when your arms reverse direction), 
 
 Phones and low-end machines get a **lite mode** automatically:
 
-- The night town is painted once into offscreen canvases. Each frame just copies them, and only dust, party windows and flashes are drawn live.
+- The night town is drawn at a lower resolution, and only redrawn when something in it changes.
 - Pose tracking is paced so it uses at most about half of each phone's time, leaving the rest for the page.
-- Glass blur, blended scanlines, video filters and stacked glow shadows are swapped for flat versions, because they are expensive on mobile GPUs.
+- The camera picture is smaller, and there are fewer particles and no text shadows. The page itself uses no blur or glow, which are expensive on mobile GPUs.
 
-On a simulated slow phone (6× CPU slowdown) the page went from **16 to 59 fps** when idle and from **2 to 31 fps** with the camera on. The detector has tests confirming it still counts swings when phones track only 10–15 times a second.
+When lite mode was first added, on a simulated slow phone (6× CPU slowdown) the page went from **16 to 59 fps** when idle and from **2 to 31 fps** with the camera on. The detector has tests confirming it still counts swings when phones track only 10–15 times a second.
 
-The ⚙ settings panel shows the size of your last swing vs. what's needed, so the **Sensitivity** slider can be tuned in seconds.
+The ⚙ settings panel (once the camera is on) shows the size of your last swing vs. what's needed, so the **Sensitivity** slider can be tuned in seconds.
 
 ## Tests
 
-The detector is covered by simulated-movement tests: realistic swings with twisting, drifting and blur must count (including at slower phone tracking rates), and swaying, arms hanging down, clapping, opposite-direction arms, jitter and a hand leaving the frame must not.
+The detector is covered by simulated-movement tests: realistic swings with twisting, drifting, blur and stepping back must count (including at slower phone tracking rates), and swaying, arms hanging down, clapping, opposite-direction arms, jitter and a hand leaving the frame must not.
 
 ```bash
 npm test
@@ -78,6 +77,7 @@ npm test
 ✔ still counts when the torso twists and the shoulders look narrower
 ✔ still counts when the whole body drifts sideways
 ✔ still counts when fast arms blur and wrists drop out for a frame
+✔ counts soon after stepping back from the camera
 ✔ ignores the whole body swaying with arms resting
 ✔ ignores bringing the arms together (clapping)
 ✔ ignores arms moving in opposite directions
@@ -89,6 +89,9 @@ npm test
 ✔ ignores it with arms down even when the hips are visible
 ✔ counts with hands raised to chest height when the hips are visible
 ✔ stops counting the moment the hands drop, and resumes when raised
+✔ swings after time runs out don't change the score
+✔ closing the results goes back to free play
+✔ stopping during the countdown cancels the challenge
 ```
 
 ## Run it locally
@@ -106,17 +109,16 @@ No build step and no backend: plain HTML, CSS and JavaScript.
 
 ```
 index.html            page structure
-css/style.css         neon theme, layout (fits one screen, no scrolling)
-js/background.js      night town, party windows, floating dust
+css/style.css         calm theme, layout, what shows in each state (fits one screen, no scrolling)
+js/background.js      night town, redrawn only when something changes; lite mode
 js/dom.js             shared elements and helpers
 js/audio.js           loads the clip, plays one "huss" slice per swing
 js/effects.js         pops, sparks, combo glitch, skeleton overlay
 js/game.js            score, streaks, 30-second challenge, settings
 js/detector.js        swing detection (the core logic)
-js/camera.js          camera, model download with progress, tracking loop
-js/cursor.js          glitch lens + neon trail (PC only)
+js/camera.js          camera start/stop, model download with progress, tracking loop
 assets/huss.mp3       the three "huss" breaths
-tests/                detector tests (Node's built-in test runner)
+tests/                detector and challenge tests (Node's built-in test runner)
 ```
 
 ## Credits
