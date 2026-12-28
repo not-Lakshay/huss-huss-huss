@@ -33,6 +33,8 @@ function comboFx(n){
   }
 }
 function drawFx(){
+  requestAnimationFrame(drawFx);
+  if(!parts.length && !pops.length) return;            // nothing flying: leave the canvas alone
   fctx.clearRect(0, 0, fx.width, fx.height);
   const d = devicePixelRatio;
   for(const p of parts){ p.x += p.vx; p.y += p.vy; p.vy += .25 * d; p.life -= .03;
@@ -47,7 +49,7 @@ function drawFx(){
     fctx.shadowColor = "rgba(0,0,0,.6)"; fctx.shadowBlur = LITE ? 0 : 12 * d; fctx.fillStyle = "#fff"; fctx.fillText(p.txt, 0, 0); fctx.restore(); }
   pops = pops.filter(p => p.t < 1);
   fctx.globalAlpha = 1;
-  requestAnimationFrame(drawFx);
+  if(!parts.length && !pops.length) fctx.clearRect(0, 0, fx.width, fx.height);
 }
 requestAnimationFrame(drawFx);
 

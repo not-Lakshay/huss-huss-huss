@@ -58,6 +58,7 @@ Phones and low-end machines get a **lite mode** automatically:
 
 - The night town is drawn at a lower resolution, and only redrawn when something in it changes.
 - Pose tracking is paced so it uses at most about half of each phone's time, leaving the rest for the page.
+- The screen stays on while the camera is on, because nobody touches it while swinging.
 - The camera picture is smaller, and there are fewer particles and no text shadows. The page itself uses no blur or glow, which are expensive on mobile GPUs.
 
 When lite mode was first added, on a simulated slow phone (6× CPU slowdown) the page went from **16 to 59 fps** when idle and from **2 to 31 fps** with the camera on. The detector has tests confirming it still counts swings when phones track only 10–15 times a second.
@@ -89,6 +90,7 @@ npm test
 ✔ ignores it with arms down even when the hips are visible
 ✔ counts with hands raised to chest height when the hips are visible
 ✔ stops counting the moment the hands drop, and resumes when raised
+✔ walking out of the picture and back in doesn't count as a swing
 ✔ swings after time runs out don't change the score
 ✔ closing the results goes back to free play
 ✔ stopping during the countdown cancels the challenge

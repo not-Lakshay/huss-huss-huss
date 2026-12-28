@@ -15,7 +15,8 @@ let widths = [], bodyScale = 0, lastSeen = 0, lastL = null, lastR = null;
 let handsLineY = null, upL = false, upR = false, handsUp = false;   // read by effects.js to draw the guide line
 function resetTracker(){ smooth = sL = sR = extreme = lastTurn = null; dir = 0; }              // forget the current swing
 function newSession(){ resetTracker(); lastL = lastR = handsLineY = null; widths = []; upL = upR = handsUp = false; }   // forget the person too
-function detect(lm, now){
+function detect(lm, now){                                     // lm is missing when nobody is in the picture
+  if(!lm){ status("Step back so I can see you"); if(now - lastSeen > 500) resetTracker(); return; }
   const ls = lm[11], rs = lm[12];
   if(ls.visibility < .4 || rs.visibility < .4){ status("Step back so I can see your shoulders"); if(now - lastSeen > 500) resetTracker(); return; }
   const sw = Math.hypot(ls.x - rs.x, ls.y - rs.y);

@@ -37,6 +37,7 @@ function run(frame, { seconds = 3, sensitivity = 6, fps = 30 } = {}){
   const n = Math.round(seconds * fps);
   for(let i = 0; i < n; i++){
     const o = frame(i / fps, i);
+    if(!o){ d.detect(undefined, i * (1000 / fps)); continue; }   // nobody in the picture
     const lm = {
       11: P(o.ls ?? 0.4), 12: P(o.rs ?? 0.6),
       15: P(o.l, o.lv ?? 1, o.wy ?? 0.5), 16: P(o.r, o.rv ?? 1, o.wy ?? 0.5),
@@ -143,4 +144,11 @@ test("counts with hands raised to chest height when the hips are visible", () =>
 test("stops counting the moment the hands drop, and resumes when raised", () => {
   const hits = run(t => ({ l: 0.35 + swing(t), r: 0.65 + swing(t), wy: t < 1.5 ? 0.5 : 0.85 }));
   assert.ok(hits >= 3 && hits <= 5, `only the first 1.5 s should count, got ${hits}`);
+});
+
+test("walking out of the picture and back in doesn't count as a swing", () => {
+  // arms go left to right once, the person leaves for 2 seconds, then stands still with arms in the middle
+  const at = x => ({ l: 0.35 + x, r: 0.65 + x });
+  const hits = run(t => t < 1 ? at(-0.12 + 0.24 * t) : t < 3 ? null : at(0), { seconds: 5 });
+  assert.equal(hits, 0);
 });

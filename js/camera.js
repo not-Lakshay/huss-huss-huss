@@ -36,8 +36,7 @@ function getPose(){
     pose.setOptions({ modelComplexity: 0, smoothLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
     pose.onResults(r => {
       if(document.body.dataset.state !== "live") return;      // a late result after Stop
-      const lm = r.poseLandmarks; drawSkel(lm);
-      if(lm) detect(lm, performance.now()); else status("Step back so I can see you");
+      drawSkel(r.poseLandmarks); detect(r.poseLandmarks, performance.now());
     });
     await pose.initialize();
     return pose;
@@ -46,8 +45,16 @@ function getPose(){
 
 // ================= START / STOP =================
 let run = 0;            // goes up on every start and stop, so anything left over from an old run knows to quit
-let stream = null, busy = false;
+let stream = null, busy = false, awake = null;
 const MAX_ERRORS = 30;  // failed frames in a row before giving up (about a second)
+
+// Nobody touches the screen while swinging, so ask the phone not to dim or lock it while the camera is on.
+async function keepAwake(){
+  try{ awake = await navigator.wakeLock?.request("screen"); if(!stream) letSleep(); }
+  catch{ /* low battery, or the browser says no: it just dims as usual */ }
+}
+function letSleep(){ awake?.release(); awake = null; }
+document.addEventListener("visibilitychange", () => { if(stream && document.visibilityState === "visible") keepAwake(); });   // the browser drops it when you leave
 
 async function start(){
   const me = ++run;
@@ -63,7 +70,7 @@ async function start(){
            NotReadableError: "Camera is busy: close other apps using it" }[err.name] || "Camera error: " + err.message);
     return;
   }
-  stream = s;
+  stream = s; keepAwake();
   s.getVideoTracks()[0].onended = () => { if(me === run) stop("Camera disconnected"); };
   setState("loading"); $("load").classList.add("on");
   try{
@@ -82,7 +89,7 @@ async function start(){
 
 function stop(message = ""){
   run++;
-  stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
+  stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; letSleep();
   endGame(); drawSkel(null);
   $("load").classList.remove("on"); $("settings").hidden = true; $("gear").setAttribute("aria-expanded", false);
   $("start").disabled = false; setState("idle"); status(message);
